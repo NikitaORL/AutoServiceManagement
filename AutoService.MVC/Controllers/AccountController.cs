@@ -53,7 +53,7 @@ namespace AutoService.MVC.Controllers
                 return result.Role switch
                 {
                     "Admin" => RedirectToAction("Admin", "Dashboard"),
-                    "Mechanic" => RedirectToAction("Mechanic", "Dashboard"),
+                    "Mechanic" => RedirectToAction("Assigned", "Appointments"),
                     _ => RedirectToAction("Index", "MyAccount")
                 };
             }

@@ -175,20 +175,34 @@ if (app.Environment.IsDevelopment())
 
     var demoAccounts = new[]
     {
-        (Email: "admin@orlrepair.test", Role: "Admin", Name: "Администратор",
-         Setting: "DevelopmentAccounts:AdminPassword"),
-        (Email: "mechanik1@orlrepair.test", Role: "Mechanic", Name: "Илья",
-         Setting: "DevelopmentAccounts:Mechanic1Password"),
-        (Email: "mechanik2@orlrepair.test", Role: "Mechanic", Name: "Мартин",
-         Setting: "DevelopmentAccounts:Mechanic2Password"),
-        (Email: "mechanik3@orlrepair.test", Role: "Mechanic", Name: "Никита",
-         Setting: "DevelopmentAccounts:Mechanic3Password")
+        (Email: "admin@orlrepair.com", LegacyEmail: "admin@orlrepair.test", Role: "Admin",
+         Name: "Администратор", Setting: "DevelopmentAccounts:AdminPassword"),
+        (Email: "illia@orlrepair.com", LegacyEmail: "mechanik1@orlrepair.test", Role: "Mechanic",
+         Name: "Илья", Setting: "DevelopmentAccounts:Mechanic1Password"),
+        (Email: "martin@orlrepair.com", LegacyEmail: "mechanik2@orlrepair.test", Role: "Mechanic",
+         Name: "Мартин", Setting: "DevelopmentAccounts:Mechanic2Password"),
+        (Email: "nikita@orlrepair.com", LegacyEmail: "mechanik3@orlrepair.test", Role: "Mechanic",
+         Name: "Никита", Setting: "DevelopmentAccounts:Mechanic3Password")
     };
 
     foreach (var account in demoAccounts)
     {
         var user = await db.Users.SingleOrDefaultAsync(
             u => u.NormalizedEmail == account.Email.ToUpperInvariant());
+
+        // Preserve the staff IDs and all existing assignments while migrating demo logins.
+        if (user == null)
+        {
+            var legacy = await db.Users.SingleOrDefaultAsync(
+                u => u.NormalizedEmail == account.LegacyEmail.ToUpperInvariant());
+            if (legacy != null && legacy.Role == account.Role)
+            {
+                legacy.Email = account.Email;
+                legacy.NormalizedEmail = account.Email.ToUpperInvariant();
+                user = legacy;
+                Console.WriteLine($"ORLrepair DEVELOPMENT login renamed to {account.Email}");
+            }
+        }
 
         // Do not accidentally grant an existing account a more privileged role.
         if (user != null && user.Role != account.Role)

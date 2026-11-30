@@ -96,6 +96,36 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveBooking(int id, int? mechanicUserId, string status)
+        {
+            if (!LoggedIn || Role != "Admin") return RedirectToAction("Index", "Home");
+
+            if (status != "Pending" && status != "Confirmed" &&
+                status != "Completed" && status != "Cancelled")
+                return BadRequest();
+
+            try
+            {
+                var response = await Api().PutAsJsonAsync($"api/appointments/{id}/manage",
+                    new { MechanicUserId = mechanicUserId, Status = status });
+
+                TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
+                    response.IsSuccessStatusCode
+                    ? "Broneering salvestatud. Määratud mehaanik ja staatus on uuendatud."
+                    : response.StatusCode == System.Net.HttpStatusCode.BadRequest
+                        ? "Kinnitatud broneeringule tuleb valida mehaanik."
+                        : "Broneeringut ei saanud salvestada.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "API ei ole saadaval.";
+            }
+
+            return RedirectToAction("Manage");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Assign(int id, int mechanicUserId)
         {
             if (!LoggedIn || Role != "Admin") return RedirectToAction("Index", "Home");

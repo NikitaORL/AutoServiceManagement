@@ -43,6 +43,15 @@ namespace AutoService.Controllers
         public int MechanicUserId { get; set; }
     }
 
+    public class ManageAppointmentRequest
+    {
+        [Range(1, int.MaxValue)]
+        public int? MechanicUserId { get; set; }
+
+        [Required, RegularExpression("Pending|Confirmed|Completed|Cancelled")]
+        public string Status { get; set; } = "";
+    }
+
     [ApiController]
     [Authorize]
     [Route("api/appointments")]
@@ -172,6 +181,46 @@ namespace AutoService.Controllers
                 .Select(u => new { u.Id, u.Email, Name = u.DisplayName }).ToListAsync();
 
             return Ok(mechanics);
+        }
+
+        [HttpPut("{id:int}/manage")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Manage(int id, ManageAppointmentRequest request)
+        {
+            var appointment = await _db.Appointments.FindAsync(id);
+            if (appointment == null) return NotFound();
+
+            if ((appointment.Status == "Cancelled" || appointment.Status == "Completed")
+                && request.Status != appointment.Status)
+                return Conflict(new { message = "Broneering on juba suletud." });
+
+            // Preserve an existing assignment when only its status is updated.
+            int? mechanicId = request.MechanicUserId ?? appointment.AssignedMechanicUserId;
+
+            if (mechanicId.HasValue && !await _db.Users.AnyAsync(
+                    u => u.Id == mechanicId.Value && u.Role == "Mechanic"))
+                return BadRequest(new { message = "Mehaanikut ei leitud." });
+
+            if ((request.Status == "Confirmed" || request.Status == "Completed") && !mechanicId.HasValue)
+                return BadRequest(new { message = "Vali enne kinnitamist mehaanik." });
+
+            appointment.AssignedMechanicUserId = mechanicId;
+            appointment.Status = request.Status;
+            await _db.SaveChangesAsync();
+
+            var mechanic = mechanicId.HasValue
+                ? await _db.Users.AsNoTracking().Where(u => u.Id == mechanicId.Value)
+                    .Select(u => new { u.DisplayName, u.Email }).FirstOrDefaultAsync()
+                : null;
+
+            return Ok(new
+            {
+                appointment.Id,
+                appointment.Status,
+                appointment.AssignedMechanicUserId,
+                MechanicName = mechanic?.DisplayName,
+                MechanicEmail = mechanic?.Email
+            });
         }
 
         [HttpPut("{id:int}/assign")]
