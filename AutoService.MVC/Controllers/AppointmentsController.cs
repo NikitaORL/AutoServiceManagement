@@ -34,7 +34,7 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(AppointmentFormViewModel model)
+        public async Task<IActionResult> Create(AppointmentFormViewModel booking)
         {
             if (!LoggedIn)
                 return RedirectToAction("Login", "Account", new { returnUrl = "/Appointments/Create" });
@@ -44,11 +44,11 @@ namespace AutoService.MVC.Controllers
 
             ViewBag.LoggedIn = true;
             if (!ModelState.IsValid)
-                return View(model);
+                return View(booking);
 
             try
             {
-                var response = await Api().PostAsJsonAsync("api/appointments", model);
+                var response = await Api().PostAsJsonAsync("api/appointments", booking);
                 if (response.IsSuccessStatusCode)
                 {
                     TempData["Success"] = "Broneerimistaotlus saadetud! Võtame sinuga ühendust.";
@@ -62,7 +62,7 @@ namespace AutoService.MVC.Controllers
                 ModelState.AddModelError("", "Serveriga ei saanud ühendust.");
             }
 
-            return View(model);
+            return View(booking);
         }
 
         private async Task<IActionResult> List(string endpoint, string role)

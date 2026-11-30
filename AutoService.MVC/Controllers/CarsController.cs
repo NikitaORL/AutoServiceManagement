@@ -83,7 +83,7 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(CarViewModel model)
+        public async Task<IActionResult> Create(CarViewModel car)
         {
             if (!IsAdmin())
                 return RedirectToAction("Index", "Home");
@@ -92,7 +92,7 @@ namespace AutoService.MVC.Controllers
             {
                 try
                 {
-                    var response = await Api().PostAsJsonAsync("api/cars", model);
+                    var response = await Api().PostAsJsonAsync("api/cars", car);
                     if (response.IsSuccessStatusCode)
                         return RedirectToAction("Index");
 
@@ -106,7 +106,7 @@ namespace AutoService.MVC.Controllers
 
             try { await LoadCustomers(); }
             catch (HttpRequestException) { ViewBag.Customers = new SelectList(new List<CustomerViewModel>()); }
-            return View("Form", model);
+            return View("Form", car);
         }
 
         [HttpGet]
@@ -137,7 +137,7 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(CarViewModel model)
+        public async Task<IActionResult> Edit(CarViewModel car)
         {
             if (!IsAdmin())
                 return RedirectToAction("Index", "Home");
@@ -146,7 +146,7 @@ namespace AutoService.MVC.Controllers
             {
                 try
                 {
-                    var response = await Api().PutAsJsonAsync($"api/cars/{model.Id}", model);
+                    var response = await Api().PutAsJsonAsync($"api/cars/{car.Id}", car);
                     if (response.IsSuccessStatusCode)
                         return RedirectToAction("Index");
 
@@ -160,7 +160,7 @@ namespace AutoService.MVC.Controllers
 
             try { await LoadCustomers(); }
             catch (HttpRequestException) { ViewBag.Customers = new SelectList(new List<CustomerViewModel>()); }
-            return View("Form", model);
+            return View("Form", car);
         }
 
         [HttpPost]
