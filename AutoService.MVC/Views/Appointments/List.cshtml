@@ -1,0 +1,78 @@
+@model AutoService.MVC.Models.AppointmentListViewModel
+@{
+    bool admin = Model.Role == "Admin";
+    bool mechanic = Model.Role == "Mechanic";
+    ViewData["Title"] = admin ? "Broneeringute haldus" : mechanic ? "Minu tööd" : "Minu broneeringud";
+}
+<section class="page-hero"><div class="container"><span class="eyebrow eyebrow-light">ORLREPAIR / BRONEERINGUD</span><h1>@(admin ? "KÕIK" : "MINU") <span>BRONEERINGUD.</span></h1><p>@(admin ? "Halda klientide taotlusi ja määra mehaanikuid." : mechanic ? "Vaata sulle määratud töid." : "Jälgi oma broneeringute kinnitamist ja staatust.")</p></div></section>
+<section class="form-panel">
+<div class="container data-page">
+    @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+    @if (!admin && !mechanic)
+    {
+        <a asp-action="Create" class="btn-accent mb-4">+ Uus broneering ↗</a>
+    }
+    @if (!Model.Items.Any())
+    {
+        <div class="content-panel text-center"><h2>BRONEERINGUID POLE.</h2><p>Siin kuvatakse sinu broneeringud.</p></div>
+    }
+    <div class="row g-3">
+    @foreach (var booking in Model.Items)
+    {
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100 p-3" style="border-radius:3px">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3"><span class="eyebrow">BRONEERING #@booking.Id</span><span class="badge-soft">@booking.Status</span></div>
+                    <h3 style="font-size:23px">@booking.Brand @booking.Model</h3>
+                    <p class="text-muted">@booking.LicensePlate · @booking.Service</p>
+                    <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")</p>
+                    @if (!string.IsNullOrWhiteSpace(booking.Notes)) { <p>@booking.Notes</p> }
+                    @if (admin) { <p><strong>Klient:</strong> @booking.CustomerEmail</p> }
+                    @if (admin || mechanic) { <p><strong>Mehaanik:</strong> @(booking.MechanicEmail ?? "Määramata")</p> }
+                    @if (admin)
+                    {
+                        <form asp-action="Assign" method="post" class="mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@booking.Id" />
+                            <div class="d-flex gap-2">
+                                <select name="mechanicUserId" class="form-select" required>
+                                    <option value="">Vali mehaanik</option>
+                                    @foreach (var m in Model.Mechanics)
+                                    {
+                                        <option value="@m.Id" selected="@(m.Id == booking.AssignedMechanicUserId)">@m.Email</option>
+                                    }
+                                </select>
+                                <button class="btn btn-dark">Määra</button>
+                            </div>
+                        </form>
+                    }
+                    @if ((admin || mechanic) && booking.Status != "Completed" && booking.Status != "Cancelled")
+                    {
+                        <form asp-action="ChangeStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@booking.Id" />
+                            <div class="d-flex gap-2">
+                                <select name="status" class="form-select">
+                                    @if (admin) { <option value="Confirmed">Kinnitatud</option><option value="Cancelled">Tühistatud</option> }
+                                    <option value="Completed">Tehtud</option>
+                                </select>
+                                <button class="btn btn-dark">Muuda</button>
+                            </div>
+                        </form>
+                    }
+                    @if (!admin && !mechanic && booking.Status == "Pending")
+                    {
+                        <form asp-action="Cancel" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@booking.Id" />
+                            <button class="btn btn-outline-danger" onclick="return confirm('Tühistada broneering?')">Tühista taotlus</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    </div>
+</div>
+</section>

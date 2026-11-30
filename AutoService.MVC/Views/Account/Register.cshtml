@@ -1,0 +1,27 @@
+@model AutoService.MVC.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Registreeru";
+}
+<section class="form-panel">
+    <div class="content-panel" style="max-width:600px">
+        <span class="eyebrow">LIITU ORLREPAIRIGA</span>
+        <h1>LOO KONTO.</h1>
+        <p class="form-intro">Registreeru üks kord, et saaksid mugavalt hooldusaegu broneerida.</p>
+        <form asp-action="Register" asp-controller="Account" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="form-row-grid">
+                <div class="mb-3"><label asp-for="FirstName" class="form-label">Eesnimi</label><input asp-for="FirstName" class="form-control" /></div>
+                <div class="mb-3"><label asp-for="LastName" class="form-label">Perekonnanimi</label><input asp-for="LastName" class="form-control" /></div>
+            </div>
+            <div class="mb-3"><label asp-for="Email" class="form-label">E-post</label><input asp-for="Email" class="form-control" /></div>
+            <div class="form-row-grid">
+                <div class="mb-3"><label asp-for="Password" class="form-label">Parool (vähemalt 12 märki)</label><input asp-for="Password" class="form-control" /></div>
+                <div class="mb-3"><label asp-for="ConfirmPassword" class="form-label">Korda parooli</label><input asp-for="ConfirmPassword" class="form-control" /></div>
+            </div>
+            <button type="submit" class="btn-accent form-btn">Loo konto <span>↗</span></button>
+        </form>
+        <p class="mt-4 mb-0 text-center">Konto juba olemas? <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" class="text-link">Logi sisse ↗</a></p>
+    </div>
+</section>
