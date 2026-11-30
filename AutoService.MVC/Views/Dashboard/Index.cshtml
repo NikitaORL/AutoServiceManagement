@@ -1,84 +1,29 @@
-﻿@{
+@{
     var role = ViewBag.Role as string ?? "";
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Töölaud";
 }
-
-<div class="container mt-5">
-
-    <h2>AutoService Dashboard</h2>
-    <p>Welcome! Your role: <b>@role</b></p>
-
-    <hr />
-
-    @if (role == "Admin")
-    {
-        <h3>Admin Panel</h3>
-
-        <div class="card p-3 mb-3">
-            <h5>Customers</h5>
-            <p>Manage customers</p>
+<section class="page-hero"><div class="container"><span class="eyebrow eyebrow-light">ORLREPAIR / KONTO</span><h1>@(role == "Admin" ? "ADMINISTRAATOR" : role == "Mechanic" ? "MEHAANIKU" : "KLIENDI") <span>TÖÖLAUD.</span></h1><p>@(role == "Admin" ? "Halda töökoda ühest kohast." : role == "Mechanic" ? "Vaata ja halda oma töid." : "Sinu sõidukid, hoolduse ajad ja remondid.")</p></div></section>
+<section class="section light-section">
+    <div class="container">
+        <div class="services-grid">
+            @if (role == "Admin")
+            {
+                <a asp-controller="Appointments" asp-action="Manage" class="service-tile"><span class="tile-number">01 /</span><span class="tile-icon">▦</span><h3>Broneeringud</h3><p>Kinnita klientide taotlused ja määra mehaanikud.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="Customers" asp-action="Index" class="service-tile"><span class="tile-number">02 /</span><span class="tile-icon">◉</span><h3>Kliendid</h3><p>Vaata ja halda kliendiandmeid.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="Cars" asp-action="Index" class="service-tile"><span class="tile-number">03 /</span><span class="tile-icon">◇</span><h3>Autod</h3><p>Halda autode nimekirja ja andmeid.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="RepairOrders" asp-action="Index" class="service-tile"><span class="tile-number">04 /</span><span class="tile-icon">⚙</span><h3>Remondid</h3><p>Remonditööd, staatused ja mehaanikud.</p><span class="tile-arrow">↗</span></a>
+            }
+            else if (role == "Mechanic")
+            {
+                <a asp-controller="Appointments" asp-action="Assigned" class="service-tile"><span class="tile-number">01 /</span><span class="tile-icon">▦</span><h3>Minu broneeringud</h3><p>Sulle määratud tööd ja kliendisoovid.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="RepairOrders" asp-action="Index" class="service-tile"><span class="tile-number">02 /</span><span class="tile-icon">⚙</span><h3>Remonditööd</h3><p>Lisa töötunde, varuosi ja muuda staatust.</p><span class="tile-arrow">↗</span></a>
+            }
+            else if (role == "Customer")
+            {
+                <a asp-controller="Appointments" asp-action="Create" class="service-tile"><span class="tile-number">01 /</span><span class="tile-icon">✦</span><h3>Broneeri aeg</h3><p>Vali teenus ja sulle sobiv hooldusaeg.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="Appointments" asp-action="Mine" class="service-tile"><span class="tile-number">02 /</span><span class="tile-icon">▦</span><h3>Minu broneeringud</h3><p>Jälgi oma taotluste staatusi.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="MyAccount" asp-action="Index" class="service-tile"><span class="tile-number">03 /</span><span class="tile-icon">◇</span><h3>Minu autod</h3><p>Sõidukid, remondiajaloog ja arved.</p><span class="tile-arrow">↗</span></a>
+            }
         </div>
-
-        <div class="card p-3 mb-3">
-            <h5>Cars</h5>
-            <p>Manage vehicles</p>
-            <a asp-controller="Cars" asp-action="Index" class="btn btn-primary">Manage Cars</a>
-        </div>
-
-        <div class="card p-3 mb-3">
-            <h5>Repair Orders</h5>
-            <p>Manage repairs and mechanics</p>
-            <a asp-controller="RepairOrders" asp-action="Index" class="btn btn-primary">Manage Repairs</a>
-        </div>
-
-        <a asp-controller="Customers"
-               asp-action="Index"
-               class="btn btn-primary">
-            Manage Customers
-        </a>
-    }
-
-    @if (role == "Mechanic")
-    {
-        <h3>Mechanic Panel</h3>
-
-        <div class="card p-3 mb-3">
-            <h5>My Repair Orders</h5>
-            <p>View assigned repairs</p>
-            <a asp-controller="RepairOrders" asp-action="Index" class="btn btn-primary">My Repairs</a>
-        </div>
-
-        <div class="card p-3 mb-3">
-            <h5>Work Logs</h5>
-            <p>Record working hours</p>
-        </div>
-    }
-
-    @if (role == "Customer")
-    {
-        <h3>Customer Panel</h3>
-
-        <div class="card p-3 mb-3">
-            <h5>My Cars</h5>
-            <p>View your vehicles</p>
-            <a asp-controller="MyAccount" asp-action="Index" class="btn btn-primary">My Account</a>
-        </div>
-
-        <div class="card p-3 mb-3">
-            <h5>Repair History</h5>
-            <p>Track repairs and invoices</p>
-        </div>
-    }
-
-    <form asp-controller="Account"
-          asp-action="Logout"
-          method="post">
-
-        @Html.AntiForgeryToken()
-
-        <button type="submit" class="btn btn-danger">
-            Logout
-        </button>
-    </form>
-
-</div>
+    </div>
+</section>
