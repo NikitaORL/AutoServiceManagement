@@ -163,6 +163,54 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+
+// LOCAL DEMO ACCOUNTS: generated only when missing, and only in Development.
+// Passwords are random and printed once on first creation; never commit them.
+if (app.Environment.IsDevelopment())
+{
+    using var demoScope = app.Services.CreateScope();
+    var db = demoScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var accountSpecs = new[]
+    {
+        ("admin@orlrepair.test", "Admin", "DevelopmentAccounts:AdminPassword"),
+        ("mechanik1@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic1Password"),
+        ("mechanik2@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic2Password"),
+        ("mechanik3@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic3Password")
+    };
+
+    foreach (var (email, role, setting) in accountSpecs)
+    {
+        if (role == "Admin" && await db.Users.AnyAsync(u => u.Role == "Admin"))
+            continue;
+
+        if (await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant()))
+            continue;
+
+        var password = builder.Configuration[setting];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            password = Convert.ToBase64String(
+                System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)) + "!A1";
+            Console.WriteLine($"ORLrepair DEVELOPMENT new account: {email} / {password}");
+            Console.WriteLine("Save this password now. It is not shown again on next startup.");
+        }
+        else if (password.Length < 12)
+        {
+            throw new InvalidOperationException($"{setting} must contain at least 12 characters.");
+        }
+
+        var user = new AppUser
+        {
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            Role = role
+        };
+        user.PasswordHash = new PasswordHasher<AppUser>().HashPassword(user, password);
+        db.Users.Add(user);
+    }
+    await db.SaveChangesAsync();
+}
+
 // Configure the HTTP request pipeline.
 
 if (app.Environment.IsDevelopment())

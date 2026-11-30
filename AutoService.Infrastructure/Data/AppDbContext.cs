@@ -19,11 +19,19 @@ namespace AutoService.Infrastructure.Data
         public DbSet<WorkLog> WorkLogs { get; set; }
         public DbSet<AppUser> Users { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<Appointment> Appointments { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Appointment>().Property(a => a.Service).HasMaxLength(80);
+            modelBuilder.Entity<Appointment>().Property(a => a.Notes).HasMaxLength(1000);
+            modelBuilder.Entity<Appointment>().Property(a => a.Status).HasMaxLength(32);
+            modelBuilder.Entity<Appointment>().HasOne<Car>().WithMany().HasForeignKey(a => a.CarId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Appointment>().HasOne<Customer>().WithMany().HasForeignKey(a => a.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Appointment>().HasOne<AppUser>().WithMany().HasForeignKey(a => a.AssignedMechanicUserId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<RepairOrder>()
                 .HasOne<AppUser>()

@@ -1,0 +1,228 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using AutoService.Core.Entities;
+using AutoService.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace AutoService.Controllers
+{
+    public class BookAppointmentRequest
+    {
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string Brand { get; set; } = "";
+
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string Model { get; set; } = "";
+
+        [Range(1990, 2100)]
+        public int Year { get; set; }
+
+        [Required, StringLength(20, MinimumLength = 3)]
+        public string LicensePlate { get; set; } = "";
+
+        [Required, StringLength(80)]
+        public string Service { get; set; } = "";
+
+        public DateTime RequestedAt { get; set; }
+
+        [StringLength(1000)]
+        public string Notes { get; set; } = "";
+    }
+
+    public class AppointmentStatusRequest
+    {
+        [Required, RegularExpression("Pending|Confirmed|Completed|Cancelled")]
+        public string Status { get; set; } = "";
+    }
+
+    public class AppointmentAssignRequest
+    {
+        [Range(1, int.MaxValue)]
+        public int MechanicUserId { get; set; }
+    }
+
+    [ApiController]
+    [Authorize]
+    [Route("api/appointments")]
+    public class AppointmentsController : ControllerBase
+    {
+        private readonly AppDbContext _db;
+
+        public AppointmentsController(AppDbContext db)
+        {
+            _db = db;
+        }
+
+        private int UserId() =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int id) ? id : 0;
+
+        private int CustomerId() =>
+            int.TryParse(User.FindFirstValue("customerId"), out int id) ? id : 0;
+
+        private IQueryable<object> AppointmentList(IQueryable<Appointment> appointments)
+        {
+            return appointments.OrderByDescending(a => a.RequestedAt).Take(200).Select(a => new
+            {
+                a.Id,
+                a.CarId,
+                a.CustomerId,
+                a.Service,
+                a.RequestedAt,
+                a.Notes,
+                a.Status,
+                a.AssignedMechanicUserId,
+                a.CreatedAt,
+                Brand = _db.Cars.Where(c => c.Id == a.CarId).Select(c => c.Brand).FirstOrDefault(),
+                Model = _db.Cars.Where(c => c.Id == a.CarId).Select(c => c.Model).FirstOrDefault(),
+                LicensePlate = _db.Cars.Where(c => c.Id == a.CarId).Select(c => c.LicensePlate).FirstOrDefault(),
+                CustomerEmail = _db.Customers.Where(c => c.Id == a.CustomerId).Select(c => c.Email).FirstOrDefault(),
+                MechanicEmail = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.Email).FirstOrDefault()
+            });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> Book(BookAppointmentRequest request)
+        {
+            int customerId = CustomerId();
+            if (customerId <= 0) return Forbid();
+
+            string[] services = { "Hooldus", "Diagnostika", "Pidurid", "Rehvid", "Mootor", "Muu" };
+            if (!services.Contains(request.Service))
+                return BadRequest(new { message = "Vali sobiv teenus." });
+
+            // Time entered on the website is workshop-local Tallinn time.
+            if (request.RequestedAt < DateTime.Now.AddMinutes(30) ||
+                request.RequestedAt > DateTime.Now.AddYears(1))
+                return BadRequest(new { message = "Vali tulevane kuupäev ja kellaaeg." });
+
+            var plate = request.LicensePlate.Trim().ToUpperInvariant();
+            if (plate.Length < 3)
+                return BadRequest(new { message = "Lisa sõiduki registreerimisnumber." });
+
+            await using var tx = await _db.Database.BeginTransactionAsync();
+
+            var car = await _db.Cars.FirstOrDefaultAsync(c =>
+                c.CustomerId == customerId && c.LicensePlate == plate);
+            if (car == null)
+            {
+                car = new Car
+                {
+                    CustomerId = customerId,
+                    Brand = request.Brand.Trim(),
+                    Model = request.Model.Trim(),
+                    Year = request.Year,
+                    LicensePlate = plate
+                };
+                _db.Cars.Add(car);
+                await _db.SaveChangesAsync();
+            }
+
+            var appointment = new Appointment
+            {
+                CustomerId = customerId,
+                CarId = car.Id,
+                Service = request.Service,
+                RequestedAt = request.RequestedAt,
+                Notes = request.Notes.Trim()
+            };
+
+            _db.Appointments.Add(appointment);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            return Ok(new { appointment.Id, appointment.Status });
+        }
+
+        [HttpGet("mine")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> Mine()
+        {
+            int customerId = CustomerId();
+            if (customerId <= 0) return Forbid();
+            return Ok(await AppointmentList(_db.Appointments.AsNoTracking()
+                .Where(a => a.CustomerId == customerId)).ToListAsync());
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> All()
+        {
+            return Ok(await AppointmentList(_db.Appointments.AsNoTracking()).ToListAsync());
+        }
+
+        [HttpGet("assigned")]
+        [Authorize(Roles = "Mechanic")]
+        public async Task<IActionResult> Assigned()
+        {
+            return Ok(await AppointmentList(_db.Appointments.AsNoTracking()
+                .Where(a => a.AssignedMechanicUserId == UserId())).ToListAsync());
+        }
+
+        [HttpGet("mechanics")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Mechanics()
+        {
+            var mechanics = await _db.Users.AsNoTracking()
+                .Where(u => u.Role == "Mechanic")
+                .OrderBy(u => u.Email)
+                .Select(u => new { u.Id, u.Email }).ToListAsync();
+
+            return Ok(mechanics);
+        }
+
+        [HttpPut("{id:int}/assign")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Assign(int id, AppointmentAssignRequest request)
+        {
+            var appointment = await _db.Appointments.FindAsync(id);
+            if (appointment == null) return NotFound();
+
+            if (!await _db.Users.AnyAsync(u => u.Id == request.MechanicUserId && u.Role == "Mechanic"))
+                return BadRequest(new { message = "Mechanic not found" });
+
+            appointment.AssignedMechanicUserId = request.MechanicUserId;
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpPatch("{id:int}/status")]
+        [Authorize(Roles = "Admin,Mechanic")]
+        public async Task<IActionResult> Status(int id, AppointmentStatusRequest request)
+        {
+            var appointment = await _db.Appointments.FindAsync(id);
+            if (appointment == null) return NotFound();
+
+            if (User.IsInRole("Mechanic") && appointment.AssignedMechanicUserId != UserId())
+                return Forbid();
+
+            if (appointment.Status == "Cancelled" || appointment.Status == "Completed")
+                return Conflict(new { message = "This booking is already closed" });
+
+            if (User.IsInRole("Mechanic") && request.Status != "Completed")
+                return Forbid();
+
+            appointment.Status = request.Status;
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpPost("{id:int}/cancel")]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var appointment = await _db.Appointments.FirstOrDefaultAsync(
+                a => a.Id == id && a.CustomerId == CustomerId());
+
+            if (appointment == null) return NotFound();
+            if (appointment.Status != "Pending")
+                return Conflict(new { message = "Only pending requests can be cancelled" });
+
+            appointment.Status = "Cancelled";
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+    }
+}

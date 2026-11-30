@@ -22,6 +22,25 @@ namespace AutoService.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AutoService.Core.Entities.Appointment", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<int>("CarId").HasColumnType("int");
+                    b.Property<int>("CustomerId").HasColumnType("int");
+                    b.Property<int?>("AssignedMechanicUserId").HasColumnType("int");
+                    b.Property<string>("Service").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
+                    b.Property<DateTime>("RequestedAt").HasColumnType("datetime2");
+                    b.Property<string>("Notes").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CarId");
+                    b.HasIndex("CustomerId");
+                    b.HasIndex("AssignedMechanicUserId");
+                    b.ToTable("Appointments");
+                });
+
             modelBuilder.Entity("AutoService.Core.Entities.AppUser", b =>
                 {
                     b.Property<int>("Id")
@@ -319,6 +338,24 @@ namespace AutoService.Infrastructure.Migrations
                     b.HasIndex("RepairOrderId");
 
                     b.ToTable("WorkLogs");
+                });
+
+            modelBuilder.Entity("AutoService.Core.Entities.Appointment", b =>
+                {
+                    b.HasOne("AutoService.Core.Entities.Car", null)
+                        .WithMany()
+                        .HasForeignKey("CarId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                    b.HasOne("AutoService.Core.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                    b.HasOne("AutoService.Core.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedMechanicUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AutoService.Core.Entities.AppUser", b =>
