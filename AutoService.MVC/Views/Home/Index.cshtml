@@ -1,8 +1,65 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Avaleht";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero">
+    <div class="hero-picture"></div>
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+        <span class="eyebrow eyebrow-light"><span class="eyebrow-dot"></span> AUTOTEENINDUS TALLINNAS</span>
+        <h1>SINU AUTO.<br /><span>MEIE KIRG.</span></h1>
+        <p>Usaldusväärne autohooldus ja remont. Ausad hinnad, kogenud mehaanikud ning töö, millele saad kindel olla.</p>
+        <div class="hero-actions">
+            <a asp-controller="Appointments" asp-action="Create" class="btn-accent">Broneeri aeg <span>↗</span></a>
+            <a asp-controller="Home" asp-action="Services" class="btn-ghost">Tutvu teenustega <span>→</span></a>
+        </div>
+        <div class="hero-proof">
+            <div><strong>01</strong><span>Kiire teenindus</span></div>
+            <div><strong>02</strong><span>Kvaliteetne töö</span></div>
+            <div><strong>03</strong><span>Aus suhtlus</span></div>
+        </div>
+    </div>
+    <div class="hero-side">ORL / TALLINN / ESTONIA</div>
+</section>
+<section class="section light-section">
+    <div class="container">
+        <div class="section-heading">
+            <div><span class="eyebrow">MIDA ME TEEME</span><h2>Kõik vajalik<br /><em>ühest kohast.</em></h2></div>
+            <div><p>Alates väikesest hooldusest kuni keerulisema remondini. Hoolitseme su sõiduki eest nagu enda oma eest.</p><a asp-action="Services" class="text-link">Kõik teenused ↗</a></div>
+        </div>
+        <div class="services-grid">
+            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+                <span class="tile-number">01 /</span><span class="tile-icon">⚙</span>
+                <h3>Autohooldus</h3><p>Õli, filtrid ja regulaarne hooldus, et sõit oleks muretu.</p><span class="tile-arrow">↗</span>
+            </a>
+            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+                <span class="tile-number">02 /</span><span class="tile-icon">⌁</span>
+                <h3>Diagnostika</h3><p>Leiame vea põhjuse ja aitame kiiresti lahenduseni.</p><span class="tile-arrow">↗</span>
+            </a>
+            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+                <span class="tile-number">03 /</span><span class="tile-icon">◎</span>
+                <h3>Pidurisüsteem</h3><p>Piduriklotsid, -kettad ja ohutu pidurdus igal ajal.</p><span class="tile-arrow">↗</span>
+            </a>
+        </div>
+    </div>
+</section>
+<section class="image-statement">
+    <div class="image-statement-bg"></div>
+    <div class="container image-statement-content">
+        <span class="eyebrow eyebrow-light">MIKS ORLREPAIR?</span>
+        <h2>VÄHEM JUTTU.<br /><span>ROHKEM TEGUSID.</span></h2>
+        <p>Meie juures tead alati, mida sinu autoga tehakse. Selgitame probleemid lahti ning pakume mõistlikke lahendusi.</p>
+        <a asp-controller="Home" asp-action="About" class="btn-accent">Meist lähemalt ↗</a>
+    </div>
+</section>
+<section class="section">
+    <div class="container">
+        <div class="section-heading"><div><span class="eyebrow">MEIE TÖÖD</span><h2>TULEMUSED,<br /><em>MIS RÄÄGIVAD.</em></h2></div><div><p>Vaata meie teenuseid ja näidistöid, et saada aimu, millega igapäevaselt tegeleme.</p><a asp-action="Works" class="text-link">Vaata töid ↗</a></div></div>
+        <div class="work-grid">
+            <a asp-action="Works" class="work-card"><img src="https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1100&q=85" alt="Autohooldus töökojas" loading="lazy"/><div><span>HOOLDUS</span><h3>Regulaarne hooldus <b>↗</b></h3></div></a>
+            <a asp-action="Works" class="work-card"><img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1100&q=85" alt="Sportauto" loading="lazy"/><div><span>DIAGNOSTIKA</span><h3>Täpne kontroll <b>↗</b></h3></div></a>
+        </div>
+    </div>
+</section>
+<section class="cta-band">
+    <div class="container cta-inner"><div><span class="eyebrow eyebrow-light">VALMIS SÕITMA?</span><h2>ANNA OMA AUTOLE<br />PARIM HOOL.</h2></div><a asp-controller="Appointments" asp-action="Create" class="btn-accent">Broneeri aeg <span>↗</span></a></div>
+</section>

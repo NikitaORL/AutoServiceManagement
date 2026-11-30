@@ -1,50 +1,86 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@{
+    var role = Context.Session.GetString("Role");
+    var loggedIn = !string.IsNullOrEmpty(Context.Session.GetString("Token"));
+}
+<!DOCTYPE html>
+<html lang="et">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - AutoService.MVC</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · ORLrepair</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/AutoService.MVC.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">AutoService.MVC</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
+    <header class="site-header">
+        <nav class="container nav-inner">
+            <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-symbol">O<span>↗</span></span>ORL<span class="brand-light">repair</span></a>
+            <button type="button" class="menu-toggle" data-bs-toggle="collapse" data-bs-target="#orlNav" aria-controls="orlNav" aria-expanded="false" aria-label="Ava menüü">☰</button>
+            <div class="collapse nav-links" id="orlNav">
+                <a asp-controller="Home" asp-action="Index">Avaleht</a>
+                <a asp-controller="Home" asp-action="Services">Teenused</a>
+                <a asp-controller="Home" asp-action="Works">Tehtud tööd</a>
+                <a asp-controller="Home" asp-action="About">Meist</a>
+                <a asp-controller="Appointments" asp-action="Create">Broneeri aeg</a>
+                @if (loggedIn)
+                {
+                    if (role == "Admin")
+                    {
+                        <a asp-controller="Dashboard" asp-action="Admin">Admin</a>
+                        <a asp-controller="Appointments" asp-action="Manage">Broneeringud</a>
+                    }
+                    else if (role == "Mechanic")
+                    {
+                        <a asp-controller="Dashboard" asp-action="Mechanic">Töölaud</a>
+                        <a asp-controller="Appointments" asp-action="Assigned">Minu ajad</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="MyAccount" asp-action="Index">Minu konto</a>
+                        <a asp-controller="Appointments" asp-action="Mine">Minu broneeringud</a>
+                    }
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="nav-logout">
+                        @Html.AntiForgeryToken()
+                        <button class="nav-account" type="submit">Logi välja</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="nav-account">Logi sisse <span>↗</span></a>
+                }
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
+    <main>
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
         <div class="container">
-            &copy; 2026 - AutoService.MVC - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="footer-main">
+                <div>
+                    <div class="footer-brand">ORL<span>repair</span></div>
+                    <p>Sinu auto väärib parimat hoolt.<br />Kvaliteetne autoremont Tallinnas.</p>
+                </div>
+                <div>
+                    <strong>Avasta</strong>
+                    <a asp-controller="Home" asp-action="Services">Teenused</a>
+                    <a asp-controller="Home" asp-action="Works">Tehtud tööd</a>
+                    <a asp-controller="Appointments" asp-action="Create">Broneeri aeg</a>
+                </div>
+                <div>
+                    <strong>Võta ühendust</strong>
+                    <span>Tallinn, Eesti</span>
+                    <span>E–R 09:00–18:00</span>
+                    <span>Aeg kokkuleppel</span>
+                </div>
+            </div>
+            <div class="footer-bottom"><span>© @DateTime.Now.Year ORLrepair</span><span>Tehtud hoolikalt. Sõidame edasi.</span></div>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
