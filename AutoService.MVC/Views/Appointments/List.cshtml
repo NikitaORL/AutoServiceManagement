@@ -29,7 +29,7 @@
                     <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")</p>
                     @if (!string.IsNullOrWhiteSpace(booking.Notes)) { <p>@booking.Notes</p> }
                     @if (admin) { <p><strong>Klient:</strong> @booking.CustomerEmail</p> }
-                    @if (admin || mechanic) { <p><strong>Mehaanik:</strong> @(booking.MechanicEmail ?? "Määramata")</p> }
+                    @if (admin || mechanic) { <p><strong>Mehaanik:</strong> @(string.IsNullOrWhiteSpace(booking.MechanicName) ? (booking.MechanicEmail ?? "Määramata") : booking.MechanicName)</p> }
                     @if (admin)
                     {
                         <form asp-action="Assign" method="post" class="mb-3">
@@ -40,7 +40,7 @@
                                     <option value="">Vali mehaanik</option>
                                     @foreach (var m in Model.Mechanics)
                                     {
-                                        <option value="@m.Id" selected="@(m.Id == booking.AssignedMechanicUserId)">@m.Email</option>
+                                        <option value="@m.Id" selected="@(m.Id == booking.AssignedMechanicUserId)">@m.Name (@m.Email)</option>
                                     }
                                 </select>
                                 <button class="btn btn-dark">Määra</button>

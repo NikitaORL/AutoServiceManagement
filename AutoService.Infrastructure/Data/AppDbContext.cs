@@ -70,6 +70,10 @@ namespace AutoService.Infrastructure.Data
                 .HasMaxLength(256);
 
             modelBuilder.Entity<AppUser>()
+                .Property(u => u.DisplayName)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<AppUser>()
                 .Property(u => u.Role)
                 .HasMaxLength(32);
 

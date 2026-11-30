@@ -164,50 +164,76 @@ using (var scope = app.Services.CreateScope())
 }
 
 
-// LOCAL DEMO ACCOUNTS: generated only when missing, and only in Development.
-// Passwords are random and printed once on first creation; never commit them.
+// LOCAL DEMO ACCOUNTS: only created/updated when running in Development.
+// Passwords come from User Secrets. An existing demo password is changed ONLY
+// when its matching DevelopmentAccounts secret is configured.
 if (app.Environment.IsDevelopment())
 {
     using var demoScope = app.Services.CreateScope();
     var db = demoScope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var accountSpecs = new[]
+    var hasher = new PasswordHasher<AppUser>();
+
+    var demoAccounts = new[]
     {
-        ("admin@orlrepair.test", "Admin", "DevelopmentAccounts:AdminPassword"),
-        ("mechanik1@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic1Password"),
-        ("mechanik2@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic2Password"),
-        ("mechanik3@orlrepair.test", "Mechanic", "DevelopmentAccounts:Mechanic3Password")
+        (Email: "admin@orlrepair.test", Role: "Admin", Name: "Администратор",
+         Setting: "DevelopmentAccounts:AdminPassword"),
+        (Email: "mechanik1@orlrepair.test", Role: "Mechanic", Name: "Илья",
+         Setting: "DevelopmentAccounts:Mechanic1Password"),
+        (Email: "mechanik2@orlrepair.test", Role: "Mechanic", Name: "Мартин",
+         Setting: "DevelopmentAccounts:Mechanic2Password"),
+        (Email: "mechanik3@orlrepair.test", Role: "Mechanic", Name: "Никита",
+         Setting: "DevelopmentAccounts:Mechanic3Password")
     };
 
-    foreach (var (email, role, setting) in accountSpecs)
+    foreach (var account in demoAccounts)
     {
-        if (role == "Admin" && await db.Users.AnyAsync(u => u.Role == "Admin"))
-            continue;
+        var user = await db.Users.SingleOrDefaultAsync(
+            u => u.NormalizedEmail == account.Email.ToUpperInvariant());
 
-        if (await db.Users.AnyAsync(u => u.NormalizedEmail == email.ToUpperInvariant()))
+        // Do not accidentally grant an existing account a more privileged role.
+        if (user != null && user.Role != account.Role)
+        {
+            Console.WriteLine($"ORLrepair: skipped {account.Email} (role mismatch).");
             continue;
-
-        var password = builder.Configuration[setting];
-        if (string.IsNullOrWhiteSpace(password))
-        {
-            password = Convert.ToBase64String(
-                System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)) + "!A1";
-            Console.WriteLine($"ORLrepair DEVELOPMENT new account: {email} / {password}");
-            Console.WriteLine("Save this password now. It is not shown again on next startup.");
-        }
-        else if (password.Length < 12)
-        {
-            throw new InvalidOperationException($"{setting} must contain at least 12 characters.");
         }
 
-        var user = new AppUser
+        string? configuredPassword = builder.Configuration[account.Setting];
+        if (!string.IsNullOrEmpty(configuredPassword) && configuredPassword.Length < 12)
+            throw new InvalidOperationException(
+                $"{account.Setting} must contain at least 12 characters.");
+
+        if (user == null)
         {
-            Email = email,
-            NormalizedEmail = email.ToUpperInvariant(),
-            Role = role
-        };
-        user.PasswordHash = new PasswordHasher<AppUser>().HashPassword(user, password);
-        db.Users.Add(user);
+            string password = configuredPassword ?? (
+                Convert.ToBase64String(
+                    System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)) + "!A1");
+
+            user = new AppUser
+            {
+                Email = account.Email,
+                NormalizedEmail = account.Email.ToUpperInvariant(),
+                Role = account.Role,
+                DisplayName = account.Name
+            };
+            user.PasswordHash = hasher.HashPassword(user, password);
+            db.Users.Add(user);
+
+            if (configuredPassword == null)
+                Console.WriteLine($"ORLrepair DEVELOPMENT new account: {account.Email} / {password}");
+            else
+                Console.WriteLine($"ORLrepair DEVELOPMENT account created: {account.Name} ({account.Email})");
+        }
+        else
+        {
+            user.DisplayName = account.Name;
+            if (configuredPassword != null)
+            {
+                user.PasswordHash = hasher.HashPassword(user, configuredPassword);
+                Console.WriteLine($"ORLrepair DEVELOPMENT password configured: {account.Email}");
+            }
+        }
     }
+
     await db.SaveChangesAsync();
 }
 

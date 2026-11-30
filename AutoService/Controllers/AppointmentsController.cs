@@ -78,7 +78,8 @@ namespace AutoService.Controllers
                 Model = _db.Cars.Where(c => c.Id == a.CarId).Select(c => c.Model).FirstOrDefault(),
                 LicensePlate = _db.Cars.Where(c => c.Id == a.CarId).Select(c => c.LicensePlate).FirstOrDefault(),
                 CustomerEmail = _db.Customers.Where(c => c.Id == a.CustomerId).Select(c => c.Email).FirstOrDefault(),
-                MechanicEmail = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.Email).FirstOrDefault()
+                MechanicEmail = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.Email).FirstOrDefault(),
+                MechanicName = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.DisplayName).FirstOrDefault()
             });
         }
 
@@ -168,7 +169,7 @@ namespace AutoService.Controllers
             var mechanics = await _db.Users.AsNoTracking()
                 .Where(u => u.Role == "Mechanic")
                 .OrderBy(u => u.Email)
-                .Select(u => new { u.Id, u.Email }).ToListAsync();
+                .Select(u => new { u.Id, u.Email, Name = u.DisplayName }).ToListAsync();
 
             return Ok(mechanics);
         }

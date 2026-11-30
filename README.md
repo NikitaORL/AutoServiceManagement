@@ -33,29 +33,27 @@ dotnet user-secrets set "Jwt:Key" "$jwt" --project AutoService/AutoService.cspro
 
 Never commit `Jwt:Key` or real passwords.
 
-## Local development accounts
+## Development users: named workshop staff
 
-When running the API in **Development** for the first time, it creates three mechanic accounts in SQL Server if their email addresses do not already exist. It also creates a demo admin **only when the database has no Admin role account**.
+On startup in **Development** the API ensures the following four demo accounts exist in SQL Server. Their display names are stored in the `Users.DisplayName` column. Existing staff IDs and booking assignments remain unchanged.
 
-| Role | Email |
-| --- | --- |
-| Admin (if none exists) | `admin@orlrepair.test` |
-| Mechanic 1 | `mechanik1@orlrepair.test` |
-| Mechanic 2 | `mechanik2@orlrepair.test` |
-| Mechanic 3 | `mechanik3@orlrepair.test` |
+| Name | Role | Login |
+| --- | --- | --- |
+| ORLrepair Admin | Admin | `admin@orlrepair.test` |
+| Илья | Mechanic | `mechanik1@orlrepair.test` |
+| Мартин | Mechanic | `mechanik2@orlrepair.test` |
+| Никита | Mechanic | `mechanik3@orlrepair.test` |
 
-For each newly created account, the **random password is printed once** in the API startup console with the line `ORLrepair DEVELOPMENT new account:`. Copy passwords when they first appear; the app does not print stored passwords later. Existing users and password hashes are never overwritten.
-
-To choose specific local passwords before first startup, set user secrets (12+ characters each):
+**Set (or reset) your local demo passwords** in Visual Studio Package Manager Console, using at least 12 characters per password:
 
 ```powershell
-dotnet user-secrets set "DevelopmentAccounts:AdminPassword" "YOUR_LONG_TEST_PASSWORD" --project AutoService/AutoService.csproj
-dotnet user-secrets set "DevelopmentAccounts:Mechanic1Password" "YOUR_LONG_TEST_PASSWORD" --project AutoService/AutoService.csproj
-dotnet user-secrets set "DevelopmentAccounts:Mechanic2Password" "YOUR_LONG_TEST_PASSWORD" --project AutoService/AutoService.csproj
-dotnet user-secrets set "DevelopmentAccounts:Mechanic3Password" "YOUR_LONG_TEST_PASSWORD" --project AutoService/AutoService.csproj
+dotnet user-secrets set "DevelopmentAccounts:AdminPassword" "YOUR_NEW_ADMIN_PASSWORD_12PLUS" --project AutoService/AutoService.csproj
+dotnet user-secrets set "DevelopmentAccounts:Mechanic1Password" "YOUR_NEW_ILYA_PASSWORD_12PLUS" --project AutoService/AutoService.csproj
+dotnet user-secrets set "DevelopmentAccounts:Mechanic2Password" "YOUR_NEW_MARTIN_PASSWORD_12PLUS" --project AutoService/AutoService.csproj
+dotnet user-secrets set "DevelopmentAccounts:Mechanic3Password" "YOUR_NEW_NIKITA_PASSWORD_12PLUS" --project AutoService/AutoService.csproj
 ```
 
-Development seeding is **disabled in production**. If an Admin already exists (such as one created with `BootstrapAdmin:Email` and `BootstrapAdmin:Password`), its credentials remain unchanged.
+Restart the **AutoService** backend in `Development` and sign in using these chosen credentials. When a matching user already exists, configuring a secret resets only that demo user's password; it does not delete the database. If no secret is configured for a *new* user, a random password is printed once in the backend console. Existing non-demo admin accounts (for example `admin@autoservice.ee`) are not changed. **Never commit real passwords to GitHub.** This seeding and password reset feature is disabled outside Development.
 
 ## Booking flow
 

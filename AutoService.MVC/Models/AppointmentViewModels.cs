@@ -34,6 +34,7 @@ namespace AutoService.MVC.Models
         public string LicensePlate { get; set; } = "";
         public string CustomerEmail { get; set; } = "";
         public string MechanicEmail { get; set; } = "";
+        public string MechanicName { get; set; } = "";
         public string Service { get; set; } = "";
         public DateTime RequestedAt { get; set; }
         public string Notes { get; set; } = "";
@@ -45,6 +46,7 @@ namespace AutoService.MVC.Models
     {
         public int Id { get; set; }
         public string Email { get; set; } = "";
+        public string Name { get; set; } = "";
     }
 
     public class AppointmentListViewModel
