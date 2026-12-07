@@ -13,6 +13,21 @@
     {
         <a asp-action="Create" class="btn-accent mb-4">+ Uus broneering ↗</a>
     }
+    @if (admin && Model.CanClearTestBookings)
+    {
+        <div class="test-data-tools mb-4">
+            <div>
+                <strong>Testandmete puhastamine</strong>
+                <p class="mb-0">Kustutab KÕIK broneeringud ainult arenduskeskkonna andmebaasist.
+                    Kliendid, autod, kontod ja remonditööd jäävad alles.</p>
+            </div>
+            <form asp-action="ClearTestBookings" method="post"
+                  onsubmit="return confirm('KUSTUTADA KÕIK BRONEERINGUD? Seda ei saa tagasi võtta. Kliendid ja autod jäävad alles.');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">Kustuta kõik testbroneeringud</button>
+            </form>
+        </div>
+    }
     @if (!Model.Items.Any())
     {
         <div class="content-panel text-center"><h2>BRONEERINGUID POLE.</h2><p>Siin kuvatakse sinu broneeringud.</p></div>
@@ -76,17 +91,16 @@
                         <form asp-action="SetDuration" method="post" class="booking-duration-form mb-3">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@booking.Id" />
-                            <label class="form-label">Kui kaua töö aega võtab?</label>
+                            <label class="form-label" for="endTime-@booking.Id">Määra töö lõppkellaaeg</label>
+                            <p class="mb-2"><strong>Algus:</strong> @booking.RequestedAt.ToString("HH:mm")</p>
                             <div class="d-flex gap-2">
-                                <select name="durationMinutes" class="form-select" required>
-                                    @for (int minutes = 30; minutes <= 480; minutes += 30)
-                                    {
-                                        <option value="@minutes" selected="@(minutes == booking.DurationMinutes)">@minutes min</option>
-                                    }
-                                </select>
-                                <button type="submit" class="btn btn-dark">Kinnita aeg</button>
+                                <input id="endTime-@booking.Id" type="time" name="endTime"
+                                       value="@booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm")"
+                                       min="09:00" max="18:00" step="300"
+                                       class="form-control" required />
+                                <button type="submit" class="btn btn-dark">Salvesta lõpp</button>
                             </div>
-                            <small class="text-muted">Kalender kontrollib enne salvestamist, et aeg oleks vaba.</small>
+                            <small class="text-muted">Näiteks 13:00–15:20. Kattuvaid broneeringuid ei lubata.</small>
                         </form>
                         <form asp-action="ChangeStatus" method="post">
                             @Html.AntiForgeryToken()

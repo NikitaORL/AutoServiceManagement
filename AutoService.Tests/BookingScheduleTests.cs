@@ -21,6 +21,19 @@ namespace AutoService.Tests
         }
 
         [Fact]
+        public void ExactFiveMinuteDurationsAreSupported()
+        {
+            var start = new DateTime(2026, 12, 8, 13, 0, 0);
+            Assert.True(BookingSchedule.IsDurationValid(140));
+            Assert.True(BookingSchedule.IsWithinWorkshopHours(start, 140));
+            Assert.True(BookingSchedule.IntervalsOverlap(
+                start, 140, new DateTime(2026, 12, 8, 15, 0, 0), 60));
+            Assert.False(BookingSchedule.IntervalsOverlap(
+                start, 140, new DateTime(2026, 12, 8, 15, 20, 0), 60));
+            Assert.False(BookingSchedule.IsDurationValid(141));
+        }
+
+        [Fact]
         public void WorkshopHoursRejectLateFinishesAndWeekends()
         {
             Assert.True(BookingSchedule.IsWithinWorkshopHours(

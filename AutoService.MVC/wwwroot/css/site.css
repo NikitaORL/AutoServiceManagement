@@ -29,3 +29,23 @@
 .team-cta p{margin:0;color:#d0d9d3}
 @media(max-width:900px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.team-grid{grid-template-columns:1fr}.team-card-portrait{height:420px}.team-cta{display:block}.team-cta .btn-accent{margin-top:17px}.booking-duration-form .d-flex{flex-wrap:wrap}}
+
+/* Interactive booking availability: free starts green, occupied starts red. */
+.slot-legend{display:flex;flex-wrap:wrap;gap:15px;margin-top:12px;color:#526057;font-size:12px}
+.slot-legend span{display:inline-flex;align-items:center;gap:7px}
+.legend-dot{display:inline-block;width:11px;height:11px;border-radius:3px}
+.legend-dot.available{background:#b4dfbd;border:1px solid #599868}
+.legend-dot.occupied{background:#f3b2b4;border:1px solid #c95661}
+.legend-dot.past{background:#e5e9e9;border:1px solid #aeb8b6}
+.booking-slot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:14px}
+.booking-slot{border:1px solid transparent;border-radius:5px;padding:12px 4px;font-family:Manrope,sans-serif;font-size:12px;font-weight:800;transition:box-shadow .15s,background .15s}
+.booking-slot--free{background:#e5f6e8;color:#17552b;border-color:#95d5a5;cursor:pointer}
+.booking-slot--free:hover,.booking-slot--free.selected{background:#a2e8b2;border-color:#267c42;box-shadow:0 0 0 2px #267c4280}
+.booking-slot--busy{background:#ffe5e6;color:#9e2634;border-color:#eea0a5;cursor:not-allowed;opacity:1}
+.booking-slot--past{background:#eef1ef;color:#818e87;border-color:#e0e5e1;opacity:.72;cursor:not-allowed}
+.booking-busy-ranges{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;align-items:center;font-size:12px;color:#9d333a}
+.booking-busy-ranges strong{margin-right:5px}
+.busy-range{display:inline-flex;padding:5px 10px;border-radius:4px;background:#ffe5e6;border:1px solid #e8abb0;color:#9d2634;font-weight:800}
+.test-data-tools{background:#fffaf6;border:1px solid #eedacf;border-left:4px solid #bd5b49;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.test-data-tools p{font-size:13px;color:#7a625d;margin-top:6px;max-width:620px}
+@media(max-width:650px){.booking-slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.test-data-tools{display:block}.test-data-tools form{margin-top:15px}}

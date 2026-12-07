@@ -78,3 +78,9 @@ The **Meeskond** page publicly introduces Martin, Ilja and Nikita and shows supp
 7. Open **Meeskond** without logging in and verify all three portraits are visible.
 
 GitHub Actions compiles the solution and runs the unit tests; **SQL Server LocalDB and browser interactions must still be verified on your machine**.
+
+## Exact appointment times and development cleanup (December 2026)
+
+Customers pick a **start time** on a half-hour grid during workshop hours (weekdays, 09:00–18:00). A pending request temporarily reserves the first 60 minutes. The admin assigns a mechanic. The assigned mechanic then enters an **exact end time** in five-minute increments, e.g. **13:00–15:20**. The API validates the interval and checks it against all pending/confirmed bookings in the single shared workshop calendar. Expansions that collide with another booking are rejected; the other booking must be moved or cancelled first. Availability shows free starts in green, occupied starts in red, and displays actual occupied start/end ranges. The backend rechecks availability when booking and when updating end time; simultaneous updates are serialized using a database application lock.
+
+For wiping demo appointments without deleting customers, vehicles, repair orders or staff, sign in as Admin while **both the API and the MVC application run in Development**, go to **Broneeringud** and click **Kustuta kõik testbroneeringud**. Confirm the warning. It deletes **every row from Appointments**, including any real records stored in the development database, and cannot be undone. This cleanup action is disabled in production and is never executed automatically at startup. Consider backing up your local database before clearing the bookings.

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Data;
 using AutoService.Services;
 using Microsoft.Data.SqlClient;
@@ -36,8 +37,8 @@ namespace AutoService.Controllers
 
     public class UpdateDurationRequest
     {
-        [Range(30, 480)]
-        public int DurationMinutes { get; set; }
+        public int? DurationMinutes { get; set; }
+        public string? EndTime { get; set; }
     }
 
     public class AppointmentStatusRequest
@@ -59,6 +60,11 @@ namespace AutoService.Controllers
 
         [Required, RegularExpression("Pending|Confirmed|Completed|Cancelled")]
         public string Status { get; set; } = "";
+    }
+
+    public class ClearTestBookingsRequest
+    {
+        public string Confirmation { get; set; } = "";
     }
 
     [ApiController]
@@ -112,21 +118,27 @@ namespace AutoService.Controllers
                 date == default || date.Date > BookingSchedule.TallinnNow().Date.AddYears(1))
                 return BadRequest(new { message = "Vali sobiv kuupäev ja kestus." });
 
-            var free = await _schedule.AvailableStartsAsync(date.Date, durationMinutes);
+            var calendar = await _schedule.GetCalendarDayAsync(date.Date, durationMinutes);
+            var free = calendar.Slots.Where(s => s.State == "free").ToList();
+
             return Ok(new
             {
                 date = date.Date.ToString("yyyy-MM-dd"),
                 durationMinutes,
                 open = "09:00",
                 close = "18:00",
+                slots = calendar.Slots,
+                busyRanges = calendar.BusyRanges,
                 availableSlots = free.Select(d => new
                 {
-                    value = d.ToString("yyyy-MM-ddTHH:mm"),
-                    label = d.ToString("HH:mm") + "–" + d.AddMinutes(durationMinutes).ToString("HH:mm")
+                    value = d.Value,
+                    label = d.Label + "–" +
+                        DateTime.ParseExact(d.Value, "yyyy-MM-ddTHH:mm",
+                            CultureInfo.InvariantCulture).AddMinutes(durationMinutes).ToString("HH:mm")
                 }).ToList(),
                 message = free.Count == 0
                     ? "Selleks päevaks vabu aegu ei ole. Vali teine kuupäev."
-                    : "Vali üks vabadest aegadest."
+                    : "Vali üks rohelistest algusaegadest."
             });
         }
 
@@ -237,8 +249,8 @@ namespace AutoService.Controllers
         [Authorize(Roles = "Admin,Mechanic")]
         public async Task<IActionResult> SetDuration(int id, UpdateDurationRequest request)
         {
-            if (!BookingSchedule.IsDurationValid(request.DurationMinutes))
-                return BadRequest(new { message = "Kestus peab olema 30 minuti sammuga (30–480 min)." });
+            if (request.EndTime == null && !request.DurationMinutes.HasValue)
+                return BadRequest(new { message = "Vali töö lõppkellaaeg." });
 
             try
             {
@@ -252,15 +264,33 @@ namespace AutoService.Controllers
                 if (appointment.Status is "Completed" or "Cancelled")
                     return Conflict(new { message = "Suletud broneeringut ei saa muuta." });
 
+                int durationMinutes;
+                if (!string.IsNullOrWhiteSpace(request.EndTime))
+                {
+                    if (!TimeOnly.TryParseExact(request.EndTime, "HH:mm",
+                            CultureInfo.InvariantCulture, DateTimeStyles.None, out var endTime))
+                        return BadRequest(new { message = "Lõppkellaaeg peab olema kujul HH:mm." });
+
+                    var end = appointment.RequestedAt.Date.Add(endTime.ToTimeSpan());
+                    durationMinutes = (int)(end - appointment.RequestedAt).TotalMinutes;
+                }
+                else
+                {
+                    durationMinutes = request.DurationMinutes ?? 0;
+                }
+
+                if (!BookingSchedule.IsDurationValid(durationMinutes))
+                    return BadRequest(new { message = "Vali vähemalt 15 minutit, kuni 8 tundi, 5 minuti sammuga." });
+
                 if (!BookingSchedule.IsWithinWorkshopHours(
-                        appointment.RequestedAt, request.DurationMinutes))
-                    return BadRequest(new { message = "Töö peab lõppema enne 18:00." });
+                        appointment.RequestedAt, durationMinutes))
+                    return BadRequest(new { message = "Töö lõpp peab olema pärast algust ja hiljemalt 18:00." });
 
                 if (await _schedule.IsOccupiedAsync(
-                        appointment.RequestedAt, request.DurationMinutes, id))
-                    return Conflict(new { message = "Aja pikendamine kattub teise broneeringuga." });
+                        appointment.RequestedAt, durationMinutes, id))
+                    return Conflict(new { message = "See ajavahemik on juba hõivatud. Vali varasem lõpp või muuda teist broneeringut." });
 
-                appointment.DurationMinutes = request.DurationMinutes;
+                appointment.DurationMinutes = durationMinutes;
                 if (User.IsInRole("Mechanic") && appointment.Status == "Pending")
                     appointment.Status = "Confirmed";
 
@@ -348,6 +378,29 @@ namespace AutoService.Controllers
             appointment.Status = request.Status;
             await _db.SaveChangesAsync();
             return NoContent();
+        }
+
+        [HttpPost("clear-test-bookings")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ClearTestBookings(
+            [FromBody] ClearTestBookingsRequest request,
+            [FromServices] IWebHostEnvironment environment)
+        {
+            // Intentionally unavailable on production systems.
+            if (!environment.IsDevelopment())
+                return NotFound();
+
+            if (request.Confirmation != "DELETE ALL TEST APPOINTMENTS")
+                return BadRequest(new { message = "Kinnitustekst ei sobi." });
+
+            await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            await _schedule.LockCalendarAsync();
+
+            // Delete ONLY appointment records, not customers, cars, repairs or staff.
+            int removed = await _db.Appointments.ExecuteDeleteAsync();
+            await tx.CommitAsync();
+
+            return Ok(new { removed, message = $"Kustutatud {removed} testbroneeringut." });
         }
 
         [HttpPost("{id:int}/cancel")]

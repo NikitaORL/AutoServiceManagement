@@ -101,6 +101,8 @@ namespace AutoService.MVC.Controllers
                 var model = new AppointmentListViewModel
                 {
                     Role = role,
+                    CanClearTestBookings = role == "Admin" &&
+                        HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment(),
                     Items = await Api().GetFromJsonAsync<List<AppointmentViewModel>>(endpoint) ?? new()
                 };
 
@@ -170,24 +172,27 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SetDuration(int id, int durationMinutes)
+        public async Task<IActionResult> SetDuration(int id, string endTime)
         {
             if (!LoggedIn || (Role != "Mechanic" && Role != "Admin"))
                 return RedirectToAction("Login", "Account");
 
-            if (durationMinutes < 30 || durationMinutes > 480 || durationMinutes % 30 != 0)
-                return BadRequest();
+            if (string.IsNullOrWhiteSpace(endTime))
+            {
+                TempData["Error"] = "Vali töö lõppkellaaeg.";
+                return RedirectToAction(Role == "Admin" ? "Manage" : "Assigned");
+            }
 
             try
             {
                 var response = await Api().PutAsJsonAsync($"api/appointments/{id}/duration",
-                    new { DurationMinutes = durationMinutes });
+                    new { EndTime = endTime });
                 var error = response.IsSuccessStatusCode ? null
                     : await response.Content.ReadFromJsonAsync<ApiMessage>();
                 TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
                     response.IsSuccessStatusCode
-                    ? "Töö kestus salvestatud ja aeg kinnitatud."
-                    : error?.Message ?? "Aega ei saanud muuta.";
+                    ? "Töö lõppkellaaeg salvestatud. Kalendris on ajavahemik nüüd hõivatud."
+                    : error?.Message ?? "Ajavahemikku ei saanud salvestada.";
             }
             catch (HttpRequestException)
             {
@@ -195,6 +200,37 @@ namespace AutoService.MVC.Controllers
             }
 
             return RedirectToAction(Role == "Admin" ? "Manage" : "Assigned");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ClearTestBookings()
+        {
+            if (!LoggedIn || Role != "Admin" ||
+                !HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                return NotFound();
+
+            try
+            {
+                var response = await Api().PostAsJsonAsync("api/appointments/clear-test-bookings",
+                    new { Confirmation = "DELETE ALL TEST APPOINTMENTS" });
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<ClearTestBookingsResult>();
+                    TempData["Success"] =
+                        $"Testbroneeringud kustutatud: {result?.Removed ?? 0}. Autod ja kliendid säilitati.";
+                }
+                else
+                {
+                    TempData["Error"] = "Testbroneeringuid ei saanud kustutada.";
+                }
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "API ei ole saadaval.";
+            }
+
+            return RedirectToAction("Manage");
         }
 
         [HttpPost]
@@ -239,6 +275,11 @@ namespace AutoService.MVC.Controllers
 
             return RedirectToAction("Mine");
         }
+    }
+
+    public class ClearTestBookingsResult
+    {
+        public int Removed { get; set; }
     }
 
     public class ApiMessage

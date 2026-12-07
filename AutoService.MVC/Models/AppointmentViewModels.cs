@@ -56,6 +56,8 @@ namespace AutoService.MVC.Models
         public int DurationMinutes { get; set; } = 60;
         public string Message { get; set; } = "";
         public List<AvailableSlot> AvailableSlots { get; set; } = new();
+        public List<CalendarSlotViewModel> Slots { get; set; } = new();
+        public List<BusyRangeViewModel> BusyRanges { get; set; } = new();
     }
 
     public class AvailableSlot
@@ -64,10 +66,24 @@ namespace AutoService.MVC.Models
         public string Label { get; set; } = "";
     }
 
+    public class CalendarSlotViewModel
+    {
+        public string Value { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string State { get; set; } = "";
+    }
+
+    public class BusyRangeViewModel
+    {
+        public string Start { get; set; } = "";
+        public string End { get; set; } = "";
+    }
+
     public class AppointmentListViewModel
     {
         public List<AppointmentViewModel> Items { get; set; } = new();
         public List<MechanicOption> Mechanics { get; set; } = new();
         public string Role { get; set; } = "";
+        public bool CanClearTestBookings { get; set; }
     }
 }

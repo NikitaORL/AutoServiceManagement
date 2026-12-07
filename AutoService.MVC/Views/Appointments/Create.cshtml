@@ -66,15 +66,22 @@
                            class="form-control" required />
                 </div>
                 <div class="mb-3">
-                    <label for="RequestedAt" class="form-label">Vabad kellaajad (1 tund)</label>
+                    <label for="RequestedAt" class="form-label">Vali töö algusaeg</label>
                     <select id="RequestedAt" name="RequestedAt" class="form-select"
                             data-selected="@Model.RequestedAt.ToString("yyyy-MM-ddTHH:mm")"
                             data-availability-url="@Url.Action("AvailableSlots", "Appointments")" required>
                         <option value="">Laadin vabu aegu...</option>
                     </select>
                     <small id="slotStatus" class="slot-status" aria-live="polite">
-                        Vabu aegu näidatakse tööpäeviti 09:00–18:00.
+                        Valida saad töö alguse. Mehaanik määrab hiljem lõppkellaaja.
                     </small>
+                    <div class="slot-legend" aria-hidden="true">
+                        <span><i class="legend-dot available"></i> Vaba</span>
+                        <span><i class="legend-dot occupied"></i> Hõivatud</span>
+                        <span><i class="legend-dot past"></i> Pole saadaval</span>
+                    </div>
+                    <div id="slotGrid" class="booking-slot-grid" aria-label="Broneerimisajad"></div>
+                    <div id="busyRanges" class="booking-busy-ranges" aria-live="polite"></div>
                 </div>
             </div>
 
@@ -83,7 +90,7 @@
                 <textarea id="Notes" name="Notes" maxlength="1000" class="form-control" rows="4" placeholder="Kirjelda lühidalt probleemi...">@Model.Notes</textarea>
             </div>
 
-            <div class="note-panel">Iga broneering reserveerib esialgu 60 minutit. Kui mehaanik vajab kauem, määrab ta töö tegeliku kestuse. Samal ajal teist broneeringut teha ei saa. Broneering kinnitatakse hiljem.</div>
+            <div class="note-panel">Vali ainult töö algusaeg (näiteks 13:00). Taotlus broneerib esialgu 60 minutit. Mehaanik määrab hiljem lõppkellaaja (näiteks 15:20). Hõivatud ajad on punased ja teistele broneeringutele suletud. Kui soovitud pikendus kattub juba teise broneeringuga, tuleb valida muu aeg.</div>
             <button type="submit" class="btn-accent form-btn">Saada broneerimistaotlus ↗</button>
         </form>
     </div>

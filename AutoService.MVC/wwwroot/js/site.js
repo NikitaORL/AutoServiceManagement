@@ -1,18 +1,50 @@
-// ORLrepair booking availability: progressive client-side enhancement.
+// ORLrepair appointment calendar: server remains the source of truth for availability.
 (function () {
     const dateInput = document.getElementById("BookingDate");
     const slotInput = document.getElementById("RequestedAt");
     const status = document.getElementById("slotStatus");
-    if (!dateInput || !slotInput || !status) return;
+    const grid = document.getElementById("slotGrid");
+    const ranges = document.getElementById("busyRanges");
+    if (!dateInput || !slotInput || !status || !grid || !ranges) return;
 
     const url = slotInput.dataset.availabilityUrl;
     let selected = slotInput.dataset.selected || "";
     let requestId = 0;
 
+    function clearSlots(message) {
+        slotInput.replaceChildren(new Option(message, ""));
+        slotInput.disabled = true;
+        grid.replaceChildren();
+        ranges.replaceChildren();
+    }
+
+    function selectSlot(value) {
+        selected = value;
+        slotInput.value = value;
+        for (const button of grid.querySelectorAll(".booking-slot")) {
+            const active = button.dataset.value === value;
+            button.classList.toggle("selected", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+    }
+
+    function addBusyRanges(periods) {
+        ranges.replaceChildren();
+        if (!periods.length) return;
+        const label = document.createElement("strong");
+        label.textContent = "Hõivatud ajavahemikud:";
+        ranges.append(label);
+        for (const period of periods) {
+            const item = document.createElement("span");
+            item.className = "busy-range";
+            item.textContent = period.start + "–" + period.end;
+            ranges.append(item);
+        }
+    }
+
     async function refreshSlots() {
         const id = ++requestId;
-        slotInput.replaceChildren(new Option("Laadin vabu aegu…", ""));
-        slotInput.disabled = true;
+        clearSlots("Laadin vabu aegu…");
         status.textContent = "Kontrollin vabu aegu…";
         if (!dateInput.value) {
             status.textContent = "Vali kõigepealt kuupäev.";
@@ -26,31 +58,53 @@
             if (id !== requestId) return;
             if (!response.ok) throw new Error(payload.message || "Kalendrit ei saanud laadida.");
 
-            const slots = payload.availableSlots || [];
+            const freeSlots = payload.availableSlots || [];
+            const slots = payload.slots || [];
             slotInput.replaceChildren(new Option(
-                slots.length ? "Vali vaba kellaaeg" : "Vabu aegu pole", ""));
-            for (const slot of slots) {
+                freeSlots.length ? "Vali alguskellaaeg" : "Vabu aegu pole", ""));
+            for (const slot of freeSlots) {
                 slotInput.add(new Option(slot.label, slot.value));
             }
-            if (slots.length) {
+
+            grid.replaceChildren();
+            for (const slot of slots) {
+                const state = ["free", "busy", "past"].includes(slot.state)
+                    ? slot.state : "past";
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "booking-slot booking-slot--" + state;
+                button.dataset.value = slot.value;
+                button.disabled = state !== "free";
+                button.setAttribute("aria-pressed", "false");
+                button.textContent = slot.label;
+
+                const stateName = state === "free" ? "Vaba"
+                    : state === "busy" ? "Hõivatud" : "Pole saadaval";
+                button.setAttribute("aria-label", slot.label + " — " + stateName);
+                if (state === "free")
+                    button.addEventListener("click", () => selectSlot(slot.value));
+                grid.append(button);
+            }
+
+            addBusyRanges(payload.busyRanges || []);
+
+            if (freeSlots.length) {
                 slotInput.disabled = false;
-                if (slots.some(s => s.value === selected)) slotInput.value = selected;
-                else slotInput.value = "";
-                status.textContent = "Saadaval " + slots.length +
-                    " aega. Iga broneering algab 30-minutilise sammuga ja kestab esialgu 1 tunni.";
+                if (freeSlots.some(s => s.value === selected)) selectSlot(selected);
+                else selectSlot("");
+                status.textContent = "Vali roheline vaba algusaeg. Punased ajad on hõivatud.";
             } else {
                 status.textContent = payload.message ||
                     "Selleks päevaks vabu aegu pole. Vali teine kuupäev.";
             }
         } catch (error) {
             if (id !== requestId) return;
-            slotInput.replaceChildren(new Option("Aegu ei saanud laadida", ""));
-            slotInput.disabled = true;
+            clearSlots("Aegu ei saanud laadida");
             status.textContent = error.message || "Kalender ei ole saadaval.";
         }
     }
 
     dateInput.addEventListener("change", () => { selected = ""; refreshSlots(); });
-    slotInput.addEventListener("change", () => { selected = slotInput.value; });
+    slotInput.addEventListener("change", () => selectSlot(slotInput.value));
     refreshSlots();
 })();
