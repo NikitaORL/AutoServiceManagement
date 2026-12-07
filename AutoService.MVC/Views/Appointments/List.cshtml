@@ -116,12 +116,19 @@
                             </div>
                             <small class="text-muted">Näiteks 13:00–15:20. Kattuvaid broneeringuid ei lubata.</small>
                         </form>
-                        <form asp-action="ChangeStatus" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@booking.Id" />
-                            <input type="hidden" name="status" value="Completed" />
-                            <button type="submit" class="btn btn-dark">Märgi töö tehtuks</button>
-                        </form>
+                        @if (booking.DurationMinutes > 0)
+                        {
+                            <form asp-action="ChangeStatus" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@booking.Id" />
+                                <input type="hidden" name="status" value="Completed" />
+                                <button type="submit" class="btn btn-dark">Märgi töö tehtuks</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="text-muted small">Töö lõpetamiseks määra esmalt lõppkellaaeg.</p>
+                        }
                     }
                     @if (!admin && !mechanic && booking.Status == "Pending")
                     {

@@ -374,6 +374,9 @@ namespace AutoService.Controllers
                 if (request.Status is "Confirmed" or "Completed" && !mechanicId.HasValue)
                     return BadRequest(new { message = "Määra esmalt mehaanik." });
 
+                if (request.Status == "Completed" && appointment.DurationMinutes <= 0)
+                    return BadRequest(new { message = "Enne töö lõpetamist tuleb määrata lõppkellaaeg." });
+
                 if (mechanicId.HasValue && request.Status is "Pending" or "Confirmed" &&
                     await _schedule.IsOccupiedAsync(
                         appointment.RequestedAt, appointment.DurationMinutes, mechanicId.Value, id))
@@ -433,6 +436,9 @@ namespace AutoService.Controllers
 
             if (User.IsInRole("Mechanic") && request.Status != "Completed")
                 return Forbid();
+
+            if (request.Status == "Completed" && appointment.DurationMinutes <= 0)
+                return BadRequest(new { message = "Enne töö lõpetamist tuleb määrata lõppkellaaeg." });
 
             appointment.Status = request.Status;
             await _db.SaveChangesAsync();

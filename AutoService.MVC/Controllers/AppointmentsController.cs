@@ -255,8 +255,11 @@ namespace AutoService.MVC.Controllers
                     Content = JsonContent.Create(new { Status = status })
                 };
                 var response = await Api().SendAsync(request);
+                var error = response.IsSuccessStatusCode ? null
+                    : await response.Content.ReadFromJsonAsync<ApiMessage>();
                 TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
-                    response.IsSuccessStatusCode ? "Staatus muudetud." : "Staatust ei saanud muuta.";
+                    response.IsSuccessStatusCode ? "Staatus muudetud."
+                    : error?.Message ?? "Staatust ei saanud muuta.";
             }
             catch (HttpRequestException) { TempData["Error"] = "API ei ole saadaval."; }
 

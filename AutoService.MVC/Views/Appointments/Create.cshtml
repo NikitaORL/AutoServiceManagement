@@ -22,7 +22,7 @@
                 Aja broneerimiseks pead olema sisse loginud.
                 <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" class="text-link">Logi sisse ↗</a>
                 või
-                <a asp-controller="Account" asp-action="Register" asp-route-returnUrl="/Appointments/Create" class="text-link">registreeru ↗</a>.
+                <a asp-controller="Account" asp-action="Register" asp-route-returnUrl="@(Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" class="text-link">registreeru ↗</a>.
             </div>
         }
 
