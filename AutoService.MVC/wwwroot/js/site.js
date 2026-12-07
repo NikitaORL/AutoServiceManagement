@@ -37,7 +37,7 @@
         for (const period of periods) {
             const item = document.createElement("span");
             item.className = "busy-range";
-            item.textContent = period.start + "–" + period.end;
+            item.textContent = period.end ? period.start + "–" + period.end : period.start + " (lõppaeg määramata)";
             ranges.append(item);
         }
     }

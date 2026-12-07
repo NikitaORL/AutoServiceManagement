@@ -41,8 +41,16 @@
                     <div class="d-flex justify-content-between align-items-start mb-3"><span class="eyebrow">BRONEERING #@booking.Id</span><span class="badge-soft">@booking.Status</span></div>
                     <h3 style="font-size:23px">@booking.Brand @booking.Model</h3>
                     <p class="text-muted">@booking.LicensePlate · @booking.Service</p>
-                    <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")–@booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm")</p>
-                    <p><strong>Töö kestus:</strong> @booking.DurationMinutes minutit</p>
+                    @if (booking.DurationMinutes > 0)
+                    {
+                        <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")–@booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm")</p>
+                        <p><strong>Töö kestus:</strong> @booking.DurationMinutes minutit</p>
+                    }
+                    else
+                    {
+                        <p><strong>Algusaeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")</p>
+                        <p class="text-muted"><strong>Lõppaeg:</strong> määramata</p>
+                    }
                     @if (!string.IsNullOrWhiteSpace(booking.Notes)) { <p>@booking.Notes</p> }
                     @if (admin) { <p><strong>Klient:</strong> @booking.CustomerEmail</p> }
                     @if (admin || mechanic)
@@ -95,7 +103,7 @@
                             <p class="mb-2"><strong>Algus:</strong> @booking.RequestedAt.ToString("HH:mm")</p>
                             <div class="d-flex gap-2">
                                 <input id="endTime-@booking.Id" type="time" name="endTime"
-                                       value="@booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm")"
+                                       value="@(booking.DurationMinutes > 0 ? booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm") : "")"
                                        min="09:00" max="18:00" step="300"
                                        class="form-control" required />
                                 <button type="submit" class="btn btn-dark">Salvesta lõpp</button>

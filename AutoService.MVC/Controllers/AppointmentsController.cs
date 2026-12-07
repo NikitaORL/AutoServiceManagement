@@ -42,7 +42,7 @@ namespace AutoService.MVC.Controllers
             {
                 var client = _factory.CreateClient("AutoServiceApi");
                 var response = await client.GetAsync(
-                    $"api/appointments/availability?date={date:yyyy-MM-dd}&durationMinutes=60");
+                    $"api/appointments/availability?date={date:yyyy-MM-dd}");
                 if (!response.IsSuccessStatusCode)
                     return StatusCode((int)response.StatusCode, new { message = "Aegu ei saanud laadida." });
 
