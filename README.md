@@ -51,3 +51,30 @@ dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($bytes)) --project 
 **Appointments and RepairOrders are separate modules.** A booking does not automatically create a RepairOrder. Mechanic assignments for bookings appear under **Minu tööd**, not necessarily under the separate **Remonditööd** menu.
 
 Build and test: `dotnet build AutoServiceManagement.slnx` and `dotnet test AutoServiceManagement.slnx`.
+
+
+## Appointment calendar (December 2026 update)
+
+The workshop calendar is **one shared service bay** (no overlapping cars, even when assigned to different mechanics). A new request reserves a one-hour interval. Requests marked `Pending` and `Confirmed` occupy their slots; `Cancelled` and `Completed` release them. The workday is **Monday to Friday, 09:00–18:00, Europe/Tallinn**.
+
+On **Broneeri aeg**, choose a date first. The website fetches genuinely free 60-minute start times in 30-minute steps using the public `GET /api/appointments/availability?date=YYYY-MM-DD` endpoint. The server independently checks availability on `POST /api/appointments`: a conflicting request receives HTTP 409 with a user-readable message. A SQL Server application lock plus a transaction prevents two simultaneous submissions from taking the same slot.
+
+**Mechanic → Minu tööd**: choose a duration in 30-minute increments (30–480 minutes) and press **Kinnita aeg**. The assigned mechanic can change the duration, subject to workshop hours and the other existing reservations. A collision returns HTTP 409 without modifying the booking. Legacy bookings with non-round start minutes are still editable. Existing records migrate with a default duration of 60 minutes.
+
+The new migration `20261207180000_AddAppointmentDurations` adds `Appointments.DurationMinutes` and an index for finding busy slots. `AutoService` applies migrations at startup.
+
+Cars with related appointments or repair orders are **not deleted**: the API returns HTTP 409 instead of an unhandled SQL foreign-key exception, keeping history intact.
+
+The **Meeskond** page publicly introduces Martin, Ilja and Nikita and shows supplied staff portraits under `AutoService.MVC/wwwroot/images/`.
+
+### Manual smoke test in Visual Studio
+
+1. Stop both running projects and pull `main`. Rebuild and start `AutoService` (HTTPS, Development) and `AutoService.MVC`.
+2. Log in as a Customer. Choose an available slot on a weekday and submit a booking.
+3. Attempt a second booking at the same time. It must not be offered; an API replay must return HTTP 409.
+4. Sign in as Admin, assign one named mechanic, save the booking.
+5. Sign in as that mechanic, open **Minu tööd**, set 120 minutes and confirm. The slot list for customers should now exclude the full 120-minute period. If an adjacent booking blocks the extension, the mechanic should see a conflict message instead.
+6. In Admin → Autod, try deleting a car with a booking. It should show an explanation instead of crashing.
+7. Open **Meeskond** without logging in and verify all three portraits are visible.
+
+GitHub Actions compiles the solution and runs the unit tests; **SQL Server LocalDB and browser interactions must still be verified on your machine**.

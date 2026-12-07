@@ -31,14 +31,17 @@ namespace AutoService.Services
         public static bool IsWithinWorkshopHours(DateTime start, int minutes)
         {
             if (!IsDurationValid(minutes) ||
-                start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ||
-                start.Minute % 30 != 0 || start.Second != 0)
+                start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
                 return false;
 
             var open = start.Date.AddHours(OpenHour);
             var close = start.Date.AddHours(CloseHour);
             return start >= open && start.AddMinutes(minutes) <= close;
         }
+
+        public static bool IsValidBookingStart(DateTime start, int minutes) =>
+            start.Minute % 30 == 0 && start.Second == 0 &&
+            IsWithinWorkshopHours(start, minutes);
 
         public async Task<bool> IsOccupiedAsync(
             DateTime start, int minutes, int? exceptAppointmentId = null)

@@ -143,7 +143,7 @@ namespace AutoService.Controllers
 
             if (request.RequestedAt < BookingSchedule.TallinnNow().AddMinutes(30) ||
                 request.RequestedAt > BookingSchedule.TallinnNow().AddYears(1) ||
-                !BookingSchedule.IsWithinWorkshopHours(request.RequestedAt, 60))
+                !BookingSchedule.IsValidBookingStart(request.RequestedAt, 60))
                 return BadRequest(new { message = "Vali vaba aeg tööpäeval kell 09:00–18:00." });
 
             var plate = request.LicensePlate.Trim().ToUpperInvariant();

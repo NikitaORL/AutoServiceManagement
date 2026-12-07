@@ -29,6 +29,11 @@ namespace AutoService.Tests
                 new DateTime(2026, 12, 8, 17, 0, 0), 120));
             Assert.False(BookingSchedule.IsWithinWorkshopHours(
                 new DateTime(2026, 12, 12, 10, 0, 0), 60));
+            // Legacy bookings made before the 30-minute grid must remain editable.
+            Assert.True(BookingSchedule.IsWithinWorkshopHours(
+                new DateTime(2026, 12, 31, 16, 48, 0), 60));
+            Assert.False(BookingSchedule.IsValidBookingStart(
+                new DateTime(2026, 12, 31, 16, 48, 0), 60));
         }
     }
 }
