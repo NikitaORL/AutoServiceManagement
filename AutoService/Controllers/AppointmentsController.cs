@@ -405,12 +405,18 @@ namespace AutoService.Controllers
 
         [HttpPut("{id:int}/assign")]
         [Authorize(Roles = "Admin")]
-        public Task<IActionResult> Assign(int id, AppointmentAssignRequest request) =>
-            Manage(id, new ManageAppointmentRequest
+        public async Task<IActionResult> Assign(int id, AppointmentAssignRequest request)
+        {
+            var currentStatus = await _db.Appointments.AsNoTracking()
+                .Where(a => a.Id == id).Select(a => a.Status).FirstOrDefaultAsync();
+            if (currentStatus == null) return NotFound();
+
+            return await Manage(id, new ManageAppointmentRequest
             {
                 MechanicUserId = request.MechanicUserId,
-                Status = "Pending"
+                Status = currentStatus
             });
+        }
 
         [HttpPatch("{id:int}/status")]
         [Authorize(Roles = "Admin,Mechanic")]

@@ -24,18 +24,18 @@
     <div class="container">
         <div class="section-heading">
             <div><span class="eyebrow">MIDA ME TEEME</span><h2>Kõik vajalik<br /><em>ühest kohast.</em></h2></div>
-            <div><p>Alates väikesest hooldusest kuni keerulisema remondini. Hoolitseme su sõiduki eest nagu enda oma eest.</p><a asp-action="Services" class="text-link">Kõik teenused ↗</a></div>
+            <div><p>Igal teenusel on oma mehaanik ning iga mehaanik töötab oma ajakava järgi. Vali teenus ja sobiv algusaeg.</p><a asp-action="Services" class="text-link">Kõik teenused ↗</a></div>
         </div>
         <div class="services-grid">
-            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+            <a asp-controller="Appointments" asp-action="Create" asp-route-service="Hooldus" class="service-tile">
                 <span class="tile-number">01 /</span><span class="tile-icon">⚙</span>
                 <h3>Autohooldus</h3><p>Õli, filtrid ja regulaarne hooldus, et sõit oleks muretu.</p><span class="tile-arrow">↗</span>
             </a>
-            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+            <a asp-controller="Appointments" asp-action="Create" asp-route-service="Diagnostika" class="service-tile">
                 <span class="tile-number">02 /</span><span class="tile-icon">⌁</span>
                 <h3>Diagnostika</h3><p>Leiame vea põhjuse ja aitame kiiresti lahenduseni.</p><span class="tile-arrow">↗</span>
             </a>
-            <a asp-controller="Appointments" asp-action="Create" class="service-tile">
+            <a asp-controller="Appointments" asp-action="Create" asp-route-service="Pidurid" class="service-tile">
                 <span class="tile-number">03 /</span><span class="tile-icon">◎</span>
                 <h3>Pidurisüsteem</h3><p>Piduriklotsid, -kettad ja ohutu pidurdus igal ajal.</p><span class="tile-arrow">↗</span>
             </a>

@@ -76,3 +76,6 @@
 .staff-info-note{margin-top:24px;background:#eaf1e8;color:#4d6353;border-left:3px solid #8faa82;padding:15px 20px;font-size:13px}
 @media(max-width:980px){.staff-management-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:670px){.staff-management-grid,.staff-summary{grid-template-columns:1fr}}
+
+/* Staff profile action links */
+.team-card-info .text-link{margin-top:5px;margin-bottom:4px;font-size:13px}
