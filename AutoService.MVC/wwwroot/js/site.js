@@ -1,11 +1,13 @@
 // ORLrepair appointment calendar: server remains the source of truth for availability.
 (function () {
     const dateInput = document.getElementById("BookingDate");
+    const serviceInput = document.getElementById("Service");
+    const specialistHint = document.getElementById("specialistHint");
     const slotInput = document.getElementById("RequestedAt");
     const status = document.getElementById("slotStatus");
     const grid = document.getElementById("slotGrid");
     const ranges = document.getElementById("busyRanges");
-    if (!dateInput || !slotInput || !status || !grid || !ranges) return;
+    if (!dateInput || !serviceInput || !slotInput || !status || !grid || !ranges) return;
 
     const url = slotInput.dataset.availabilityUrl;
     let selected = slotInput.dataset.selected || "";
@@ -46,17 +48,23 @@
         const id = ++requestId;
         clearSlots("Laadin vabu aegu…");
         status.textContent = "Kontrollin vabu aegu…";
-        if (!dateInput.value) {
-            status.textContent = "Vali kõigepealt kuupäev.";
+        if (!dateInput.value || !serviceInput.value) {
+            status.textContent = "Vali kõigepealt teenus ja kuupäev.";
             return;
         }
 
         try {
-            const response = await fetch(url + "?date=" + encodeURIComponent(dateInput.value),
+            const response = await fetch(url + "?date=" + encodeURIComponent(dateInput.value) +
+                "&service=" + encodeURIComponent(serviceInput.value),
                 { headers: { "Accept": "application/json" }, cache: "no-store" });
             const payload = await response.json();
             if (id !== requestId) return;
             if (!response.ok) throw new Error(payload.message || "Kalendrit ei saanud laadida.");
+
+            if (specialistHint)
+                specialistHint.innerHTML = '<span class="specialist-dot"></span><span>Teie mehaanik: <strong></strong></span>';
+            if (specialistHint)
+                specialistHint.querySelector("strong").textContent = payload.mechanicName || "Määramata";
 
             const freeSlots = payload.availableSlots || [];
             const slots = payload.slots || [];
@@ -105,6 +113,12 @@
     }
 
     dateInput.addEventListener("change", () => { selected = ""; refreshSlots(); });
+    serviceInput.addEventListener("change", () => {
+        selected = "";
+        if (specialistHint)
+            specialistHint.textContent = "Kontrollin mehaaniku kalendrit…";
+        refreshSlots();
+    });
     slotInput.addEventListener("change", () => selectSlot(slotInput.value));
     refreshSlots();
 })();

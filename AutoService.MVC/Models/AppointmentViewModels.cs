@@ -37,7 +37,7 @@ namespace AutoService.MVC.Models
         public string MechanicName { get; set; } = "";
         public string Service { get; set; } = "";
         public DateTime RequestedAt { get; set; }
-        public int DurationMinutes { get; set; } = 60;
+        public int DurationMinutes { get; set; } = 0;
         public string Notes { get; set; } = "";
         public string Status { get; set; } = "";
         public int? AssignedMechanicUserId { get; set; }
@@ -53,7 +53,8 @@ namespace AutoService.MVC.Models
     public class AvailableSlotsViewModel
     {
         public string Date { get; set; } = "";
-        public int DurationMinutes { get; set; } = 60;
+        public string Service { get; set; } = "";
+        public string MechanicName { get; set; } = "";
         public string Message { get; set; } = "";
         public List<AvailableSlot> AvailableSlots { get; set; } = new();
         public List<CalendarSlotViewModel> Slots { get; set; } = new();

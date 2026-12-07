@@ -27,22 +27,27 @@ namespace AutoService.MVC.Controllers
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public IActionResult Create([FromQuery] string? service)
         {
             ViewBag.LoggedIn = LoggedIn && Role == "Customer";
-            return View(new AppointmentFormViewModel());
+            var booking = new AppointmentFormViewModel();
+            if (new[] { "Hooldus", "Diagnostika", "Pidurid", "Rehvid", "Mootor" }
+                .Contains(service))
+                booking.Service = service!;
+            return View(booking);
         }
 
         [HttpGet]
-        public async Task<IActionResult> AvailableSlots([FromQuery] DateTime date)
+        public async Task<IActionResult> AvailableSlots([FromQuery] DateTime date, [FromQuery] string service)
         {
-            if (date == default) return BadRequest(new { message = "Vali kuupäev." });
+            if (date == default || string.IsNullOrWhiteSpace(service))
+                return BadRequest(new { message = "Vali teenus ja kuupäev." });
 
             try
             {
                 var client = _factory.CreateClient("AutoServiceApi");
                 var response = await client.GetAsync(
-                    $"api/appointments/availability?date={date:yyyy-MM-dd}");
+                    $"api/appointments/availability?date={date:yyyy-MM-dd}&service={Uri.EscapeDataString(service)}");
                 if (!response.IsSuccessStatusCode)
                     return StatusCode((int)response.StatusCode, new { message = "Aegu ei saanud laadida." });
 
@@ -137,12 +142,12 @@ namespace AutoService.MVC.Controllers
                 var response = await Api().PutAsJsonAsync($"api/appointments/{id}/manage",
                     new { MechanicUserId = mechanicUserId, Status = status });
 
+                var error = response.IsSuccessStatusCode ? null
+                    : await response.Content.ReadFromJsonAsync<ApiMessage>();
                 TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
                     response.IsSuccessStatusCode
-                    ? "Broneering salvestatud. Määratud mehaanik ja staatus on uuendatud."
-                    : response.StatusCode == System.Net.HttpStatusCode.BadRequest
-                        ? "Kinnitatud broneeringule tuleb valida mehaanik."
-                        : "Broneeringut ei saanud salvestada.";
+                    ? "Broneering salvestatud."
+                    : error?.Message ?? "Broneeringut ei saanud salvestada.";
             }
             catch (HttpRequestException)
             {

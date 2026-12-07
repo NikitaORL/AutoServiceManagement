@@ -88,3 +88,14 @@ For wiping demo appointments without deleting customers, vehicles, repair orders
 ## Start-only bookings (December 7, 2026)
 
 After this update, new appointments are created with `DurationMinutes = 0`: the customer picks only the start, and the mechanic supplies an exact end later. A booking with unknown end reserves its precise start only, not an assumed hour. Two customers cannot choose identical starts. Already scheduled [start, end) intervals also block any contained start. A mechanic cannot stretch their appointment over another customer's previously reserved start. The calendar marks reserved starts red; unscheduled bookings display only their start with no fabricated end. Older appointments keep their saved durations. The migration changes only the database default for new bookings.
+
+## Automatic specialist routing and independent staff calendars (December 7, 2026)
+
+- `Diagnostika` and `Hooldus` go directly to Ilja (`illia@orlrepair.com`).
+- `Rehvid` and `Pidurid` go directly to Martin (`martin@orlrepair.com`).
+- `Mootor` goes directly to Nikita (`nikita@orlrepair.com`).
+- The unsupported `Muu` option has been removed from the new public booking form. Existing historical bookings are preserved.
+- The booking API resolves the mechanic from the selected service at creation, writes `AssignedMechanicUserId`, and checks conflicts only against that mechanic's open appointments. A busy motor specialist does not block a tire-service appointment at the same time.
+- The customer booking calendar refreshes whenever the **service** or **date** changes and shows the specialist. Existing mechanic-determined end times and start-only holds still apply, but only on the relevant calendar.
+- The admin's **Mehaanikud** page shows each employee, expertise, active bookings and **hourly gross pay**. The rate is editable only by Admin via `PUT /api/staff/{id}/gross-rate`, stored in nullable `Users.HourlyGrossRate` (decimal(10,2)). Unset rates remain blank until explicitly entered; they are not customer-facing service prices.
+- This schema migration adds only a nullable gross-rate column. Old bookings and previously assigned mechanics remain unchanged. Administrators can still manage legacy bookings and statuses. Known services cannot be reassigned to the wrong specialist.

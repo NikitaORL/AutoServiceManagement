@@ -53,9 +53,7 @@
                     }
                     @if (!string.IsNullOrWhiteSpace(booking.Notes)) { <p>@booking.Notes</p> }
                     @if (admin) { <p><strong>Klient:</strong> @booking.CustomerEmail</p> }
-                    @if (admin || mechanic)
-                    {
-                        <p><strong>Määratud mehaanik:</strong>
+                    <p><strong>Mehaanik:</strong>
                             @if (booking.AssignedMechanicUserId.HasValue)
                             {
                                 <strong>@(string.IsNullOrWhiteSpace(booking.MechanicName) ? booking.MechanicEmail : booking.MechanicName)</strong>
@@ -63,25 +61,33 @@
                             }
                             else
                             {
-                                <span class="text-danger">Määramata — vali mehaanik allpool</span>
+                                <span class="text-danger">Määramata</span>
                             }
                         </p>
-                    }
                     @if (admin)
                     {
                         <form asp-action="SaveBooking" method="post" class="mb-3">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@booking.Id" />
-                            <div class="mb-2">
-                                <label class="form-label">Vali vastutav mehaanik</label>
-                                <select name="mechanicUserId" class="form-select">
-                                    <option value="" selected="@(!booking.AssignedMechanicUserId.HasValue)">Vali mehaanik</option>
-                                    @foreach (var m in Model.Mechanics)
-                                    {
-                                        <option value="@m.Id" selected="@(m.Id == booking.AssignedMechanicUserId)">@m.Name (@m.Email)</option>
-                                    }
-                                </select>
-                            </div>
+                            @if (!booking.AssignedMechanicUserId.HasValue)
+                            {
+                                <div class="mb-2">
+                                    <label class="form-label">Mehaanik (vana broneering)</label>
+                                    <select name="mechanicUserId" class="form-select">
+                                        <option value="">Vali mehaanik</option>
+                                        @foreach (var m in Model.Mechanics)
+                                        {
+                                            <option value="@m.Id">@m.Name (@m.Email)</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="auto-assigned-note mb-2">
+                                    <span>✓</span> Automaatne suunamine: <strong>@booking.MechanicName</strong>
+                                </div>
+                            }
                             <div class="mb-2">
                                 <label class="form-label">Broneeringu staatus</label>
                                 <select name="status" class="form-select">
@@ -91,7 +97,7 @@
                                     <option value="Cancelled" selected="@(booking.Status == "Cancelled")">Tühistatud</option>
                                 </select>
                             </div>
-                            <button type="submit" class="btn btn-dark w-100">Salvesta broneering ja mehaanik</button>
+                            <button type="submit" class="btn btn-dark w-100">Salvesta staatus</button>
                         </form>
                     }
                     else if (mechanic && booking.Status != "Completed" && booking.Status != "Cancelled")

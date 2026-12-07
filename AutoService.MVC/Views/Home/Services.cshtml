@@ -1,11 +1,48 @@
 @{
     ViewData["Title"] = "Teenused";
+    var offers = new[]
+    {
+        new { Num = "01", Key = "Hooldus", Name = "Korraline hooldus", Text = "Õli- ja filtrivahetus ning sõiduki üldkontroll.", Mechanic = "Ilja", Tag = "HOOLDUS" },
+        new { Num = "02", Key = "Diagnostika", Name = "Autodiagnostika", Text = "Veakoodide lugemine ja tehnilise probleemi tuvastamine.", Mechanic = "Ilja", Tag = "DIAGNOSTIKA" },
+        new { Num = "03", Key = "Pidurid", Name = "Pidurite remont", Text = "Piduriklotsid, -kettad ja pidurisüsteemi kontroll.", Mechanic = "Martin", Tag = "OHUTUS" },
+        new { Num = "04", Key = "Rehvid", Name = "Rehviteenus", Text = "Rehvide vahetus, kontroll ja hooajaks ettevalmistus.", Mechanic = "Martin", Tag = "REHVID" },
+        new { Num = "05", Key = "Mootor", Name = "Mootoriremont", Text = "Mootori seisukorra hindamine ning remont vastavalt vajadusele.", Mechanic = "Nikita", Tag = "MOOTOR" }
+    };
 }
-<section class="page-hero"><div class="container"><span class="eyebrow eyebrow-light">MIDA PAKUME</span><h1>MEIE <span>TEENUSED.</span></h1><p>Kõik, mida su auto vajab, ühest usaldusväärsest kohast.</p></div></section>
-<section class="section light-section"><div class="container"><div class="service-list">
-@foreach (var s in new [] { new {Num="01",Name="Korraline hooldus",Text="Õli- ja filtrivahetus ning sõiduki üldkontroll.",Tag="HOOLDUS"},new {Num="02",Name="Arvutidiagnostika",Text="Veakoodide lugemine ja tehnilise probleemi tuvastamine.",Tag="DIAGNOSTIKA"},new {Num="03",Name="Pidurite remont",Text="Piduriklotside, -ketaste ja pidurisüsteemi kontroll.",Tag="OHUTUS"},new {Num="04",Name="Rehviteenus",Text="Rehvide vahetus, kontroll ja hooajaks ettevalmistus.",Tag="REHVID"},new {Num="05",Name="Mootoriremont",Text="Mootori seisukorra hindamine ning remont vastavalt vajadusele.",Tag="REMONT"},new {Num="06",Name="Muud remonditööd",Text="Kirjelda probleemi ja leiame just sinu autole sobiva lahenduse.",Tag="MUU"} })
-{
-    <div class="service-row"><span class="service-num">@s.Num</span><div><small>@s.Tag</small><h2>@s.Name</h2><p>@s.Text</p></div><a asp-controller="Appointments" asp-action="Create" class="round-arrow" aria-label="Broneeri aeg">↗</a></div>
-}
-</div></div></section>
-<section class="cta-band"><div class="container cta-inner"><div><span class="eyebrow eyebrow-light">SOOVID AJA BRONEERIDA?</span><h2>HOOLITSE OMA AUTO EEST.</h2></div><a asp-controller="Appointments" asp-action="Create" class="btn-accent">Broneeri aeg ↗</a></div></section>
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow eyebrow-light">ORLREPAIR / SPETSIALISTID</span>
+        <h1>ÕIGE TÖÖ.<br /><span>ÕIGE MEHAANIK.</span></h1>
+        <p>Vali teenus ja broneeri aeg otse oma ala spetsialisti kalendrisse.</p>
+    </div>
+</section>
+<section class="section light-section">
+    <div class="container">
+        <div class="section-heading">
+            <div><span class="eyebrow">TEENUSED</span><h2>ÜKS TÖÖKODA.<br /><em>KOLM SPETSIALISTI.</em></h2></div>
+            <div><p>Igal mehaanikul on oma ajakava. Ühe spetsialisti töö ei blokeeri teise mehaaniku vabu aegu.</p></div>
+        </div>
+        <div class="service-list">
+            @foreach (var offer in offers)
+            {
+                <div class="service-row">
+                    <span class="service-num">@offer.Num</span>
+                    <div>
+                        <small>@offer.Tag</small>
+                        <h2>@offer.Name</h2>
+                        <p>@offer.Text</p>
+                        <div class="service-owner"><span class="specialist-dot"></span> Mehaanik: <strong>@offer.Mechanic</strong></div>
+                    </div>
+                    <a asp-controller="Appointments" asp-action="Create" asp-route-service="@offer.Key"
+                       class="round-arrow" aria-label="Broneeri @offer.Name">↗</a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+<section class="cta-band">
+    <div class="container cta-inner">
+        <div><span class="eyebrow eyebrow-light">SINU AUTO ON HEADES KÄTES</span><h2>VALI TEENUS.<br />MEHAANIK LEIAB AJA.</h2></div>
+        <a asp-controller="Appointments" asp-action="Create" class="btn-accent">Broneeri aeg ↗</a>
+    </div>
+</section>

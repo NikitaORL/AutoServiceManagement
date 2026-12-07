@@ -8,10 +8,11 @@
         <div class="services-grid">
             @if (role == "Admin")
             {
-                <a asp-controller="Appointments" asp-action="Manage" class="service-tile"><span class="tile-number">01 /</span><span class="tile-icon">▦</span><h3>Broneeringud</h3><p>Kinnita klientide taotlused ja määra mehaanikud.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="Appointments" asp-action="Manage" class="service-tile"><span class="tile-number">01 /</span><span class="tile-icon">▦</span><h3>Broneeringud</h3><p>Vaata kõiki automaatselt suunatud töid ja halda staatusi.</p><span class="tile-arrow">↗</span></a>
                 <a asp-controller="Customers" asp-action="Index" class="service-tile"><span class="tile-number">02 /</span><span class="tile-icon">◉</span><h3>Kliendid</h3><p>Vaata ja halda kliendiandmeid.</p><span class="tile-arrow">↗</span></a>
                 <a asp-controller="Cars" asp-action="Index" class="service-tile"><span class="tile-number">03 /</span><span class="tile-icon">◇</span><h3>Autod</h3><p>Halda autode nimekirja ja andmeid.</p><span class="tile-arrow">↗</span></a>
                 <a asp-controller="RepairOrders" asp-action="Index" class="service-tile"><span class="tile-number">04 /</span><span class="tile-icon">⚙</span><h3>Remondid</h3><p>Remonditööd, staatused ja mehaanikud.</p><span class="tile-arrow">↗</span></a>
+                <a asp-controller="Staff" asp-action="Index" class="service-tile"><span class="tile-number">05 /</span><span class="tile-icon">€</span><h3>Mehaanikud</h3><p>Erialad, broneeringud ja brutotunnitasud.</p><span class="tile-arrow">↗</span></a>
             }
             else if (role == "Mechanic")
             {

@@ -12,7 +12,7 @@
 </section>
 <section class="form-panel">
     <div class="content-panel">
-        <span class="eyebrow">SAMM 01 / BRONEERIMINE</span>
+        <span class="eyebrow">01 / VALI TEENUS JA AEG</span>
         <h1>RÄÄGI OMA AUTOST.</h1>
         <p class="form-intro">Täida lühike vorm. Auto andmed salvestatakse sinu kontole automaatselt.</p>
 
@@ -55,8 +55,11 @@
                         <option value="Pidurid" selected="@(Model.Service == "Pidurid")">Pidurite remont</option>
                         <option value="Rehvid" selected="@(Model.Service == "Rehvid")">Rehviteenus</option>
                         <option value="Mootor" selected="@(Model.Service == "Mootor")">Mootoriremont</option>
-                        <option value="Muu" selected="@(Model.Service == "Muu")">Muu remont</option>
                     </select>
+                    <div class="specialist-hint" id="specialistHint">
+                        <span class="specialist-dot"></span>
+                        <span>Mehaanik valitakse automaatselt vastavalt teenusele.</span>
+                    </div>
                 </div>
                 <div class="mb-3">
                     <label for="BookingDate" class="form-label">Soovitud kuupäev</label>
@@ -80,7 +83,7 @@
                         <span><i class="legend-dot occupied"></i> Hõivatud</span>
                         <span><i class="legend-dot past"></i> Pole saadaval</span>
                     </div>
-                    <div id="slotGrid" class="booking-slot-grid" aria-label="Broneerimisajad"></div>
+                    <div id="slotGrid" class="booking-slot-grid" aria-label="Valitud mehaaniku broneerimisajad"></div>
                     <div id="busyRanges" class="booking-busy-ranges" aria-live="polite"></div>
                 </div>
             </div>
