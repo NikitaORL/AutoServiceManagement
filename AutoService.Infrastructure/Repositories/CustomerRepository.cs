@@ -44,8 +44,26 @@ namespace AutoService.Infrastructure.Repositories
             if (customer == null)
                 return;
 
+            bool hasRelatedRecords =
+                await _context.Cars.AnyAsync(c => c.CustomerId == id) ||
+                await _context.Appointments.AnyAsync(a => a.CustomerId == id) ||
+                await _context.Users.AnyAsync(u => u.CustomerId == id) ||
+                await _context.Notifications.AnyAsync(n => n.CustomerId == id);
+
+            if (hasRelatedRecords)
+                throw new InvalidOperationException(
+                    "Klienti ei saa kustutada, sest tal on seotud konto, sõidukid või broneeringud.");
+
             _context.Customers.Remove(customer);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                throw new InvalidOperationException(
+                    "Klienti ei saa kustutada, sest temaga on seotud andmed.");
+            }
         }
 
         public async Task<bool> HasCarsAsync(int customerId)

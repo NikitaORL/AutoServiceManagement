@@ -154,8 +154,10 @@ namespace AutoService.MVC.Controllers
             var client = GetClient();
             var response = await client.DeleteAsync($"api/customers/{id}");
 
-            if (!response.IsSuccessStatusCode)
-                TempData["Error"] = "Cannot delete this customer. They may have registered cars.";
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+                TempData["Error"] = "Klienti ei saa kustutada, kui tal on konto, autod, broneeringud või remondiajalugu.";
+            else if (!response.IsSuccessStatusCode)
+                TempData["Error"] = "Kliendi kustutamine ebaõnnestus.";
 
             return RedirectToAction("Index");
         }
