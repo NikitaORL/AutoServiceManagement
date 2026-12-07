@@ -76,6 +76,10 @@ namespace AutoService.Infrastructure.Data
                 .HasMaxLength(100);
 
             modelBuilder.Entity<AppUser>()
+                .Property(u => u.HourlyGrossRate)
+                .HasPrecision(10, 2);
+
+            modelBuilder.Entity<AppUser>()
                 .Property(u => u.Role)
                 .HasMaxLength(32);
 

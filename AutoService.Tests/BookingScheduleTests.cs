@@ -1,5 +1,6 @@
 using System;
 using AutoService.Services;
+using AutoService.Core.Services;
 using Xunit;
 
 namespace AutoService.Tests
@@ -52,6 +53,35 @@ namespace AutoService.Tests
             Assert.True(BookingSchedule.HasConflict(start.AddHours(2), 0, start, 140));
             Assert.False(BookingSchedule.HasConflict(start.AddMinutes(140), 0, start, 140));
             Assert.True(BookingSchedule.HasConflict(start, 140, start.AddHours(1), 0));
+        }
+
+        [Fact]
+        public void SpecialistsHaveIndependentCalendars()
+        {
+            var start = new DateTime(2026, 12, 8, 13, 0, 0);
+            Assert.True(BookingSchedule.IsMechanicConflict(
+                10, start, 120, 10, start.AddMinutes(30), 0));
+            Assert.False(BookingSchedule.IsMechanicConflict(
+                10, start, 120, 11, start.AddMinutes(30), 0));
+            Assert.False(BookingSchedule.IsMechanicConflict(
+                10, start, 0, 11, start, 0));
+        }
+
+        [Theory]
+        [InlineData("Diagnostika", "illia@orlrepair.com")]
+        [InlineData("Hooldus", "illia@orlrepair.com")]
+        [InlineData("Rehvid", "martin@orlrepair.com")]
+        [InlineData("Pidurid", "martin@orlrepair.com")]
+        [InlineData("Mootor", "nikita@orlrepair.com")]
+        public void ServiceIsAutomaticallyRouted(string service, string email)
+        {
+            Assert.Equal(email, WorkshopServices.Find(service)?.MechanicEmail);
+        }
+
+        [Fact]
+        public void UnassignedServiceIsNotBookable()
+        {
+            Assert.Null(WorkshopServices.Find("Muu"));
         }
 
         [Fact]

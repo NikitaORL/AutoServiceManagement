@@ -24,7 +24,7 @@ namespace AutoService.Services
         public string EndValue { get; set; } = "";
     }
 
-    // One workshop bay: a new request only reserves its start until a mechanic sets the end.
+    // Each mechanic has an independent calendar: only jobs assigned to that mechanic conflict.
     // Time values are interpreted in the Tallinn workshop's local time zone.
     public class BookingSchedule
     {
@@ -78,11 +78,17 @@ namespace AutoService.Services
             start.Hour >= OpenHour && start.Hour < CloseHour &&
             start.Minute % 30 == 0 && start.Second == 0;
 
+        public static bool IsMechanicConflict(int? mechanicId, DateTime start, int durationMinutes,
+            int? otherMechanicId, DateTime otherStart, int otherMinutes) =>
+            mechanicId.HasValue && mechanicId == otherMechanicId &&
+            HasConflict(start, durationMinutes, otherStart, otherMinutes);
+
         public async Task<bool> IsOccupiedAsync(
-            DateTime start, int durationMinutes, int? exceptAppointmentId = null)
+            DateTime start, int durationMinutes, int mechanicUserId, int? exceptAppointmentId = null)
         {
             var reservations = await _db.Appointments.AsNoTracking()
                 .Where(a => a.Id != exceptAppointmentId &&
+                    a.AssignedMechanicUserId == mechanicUserId &&
                     (a.Status == "Pending" || a.Status == "Confirmed") &&
                     a.RequestedAt >= start.Date && a.RequestedAt < start.Date.AddDays(1))
                 .Select(a => new { a.RequestedAt, a.DurationMinutes })
@@ -92,7 +98,7 @@ namespace AutoService.Services
                 start, durationMinutes, a.RequestedAt, a.DurationMinutes));
         }
 
-        public async Task<CalendarDay> GetCalendarDayAsync(DateTime date)
+        public async Task<CalendarDay> GetCalendarDayAsync(DateTime date, int mechanicUserId)
         {
             var day = new CalendarDay();
             date = date.Date;
@@ -102,7 +108,8 @@ namespace AutoService.Services
                 return day;
 
             var busy = await _db.Appointments.AsNoTracking()
-                .Where(a => (a.Status == "Pending" || a.Status == "Confirmed") &&
+                .Where(a => a.AssignedMechanicUserId == mechanicUserId &&
+                    (a.Status == "Pending" || a.Status == "Confirmed") &&
                     a.RequestedAt >= date && a.RequestedAt < date.AddDays(1))
                 .Select(a => new { a.RequestedAt, a.DurationMinutes })
                 .ToListAsync();
@@ -137,9 +144,9 @@ namespace AutoService.Services
             return day;
         }
 
-        public async Task<List<DateTime>> AvailableStartsAsync(DateTime date)
+        public async Task<List<DateTime>> AvailableStartsAsync(DateTime date, int mechanicUserId)
         {
-            var day = await GetCalendarDayAsync(date);
+            var day = await GetCalendarDayAsync(date, mechanicUserId);
             return day.Slots.Where(x => x.State == "free")
                 .Select(x => DateTime.ParseExact(x.Value, "yyyy-MM-ddTHH:mm",
                     System.Globalization.CultureInfo.InvariantCulture))

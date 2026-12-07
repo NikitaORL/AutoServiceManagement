@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Data;
 using AutoService.Services;
+using AutoService.Core.Services;
 using Microsoft.Data.SqlClient;
 using System.Security.Claims;
 using AutoService.Core.Entities;
@@ -110,19 +111,48 @@ namespace AutoService.Controllers
             });
         }
 
+        private async Task<AppUser?> FindMechanicForServiceAsync(string? service)
+        {
+            var specialty = WorkshopServices.Find(service);
+            if (specialty == null) return null;
+            var email = specialty.MechanicEmail.ToUpperInvariant();
+            return await _db.Users.AsNoTracking().SingleOrDefaultAsync(
+                u => u.NormalizedEmail == email && u.Role == "Mechanic");
+        }
+
+        [HttpGet("services")]
+        [AllowAnonymous]
+        public IActionResult Services() =>
+            Ok(WorkshopServices.All.Select(s => new
+            {
+                key = s.Key,
+                name = s.Name,
+                mechanicName = s.MechanicName
+            }));
+
         [HttpGet("availability")]
         [AllowAnonymous]
-        public async Task<IActionResult> Availability([FromQuery] DateTime date)
+        public async Task<IActionResult> Availability([FromQuery] DateTime date, [FromQuery] string service)
         {
             if (date == default || date.Date > BookingSchedule.TallinnNow().Date.AddYears(1))
-                return BadRequest(new { message = "Vali sobiv kuupäev ja kestus." });
+                return BadRequest(new { message = "Vali sobiv kuupäev." });
 
-            var calendar = await _schedule.GetCalendarDayAsync(date.Date);
+            var specialty = WorkshopServices.Find(service);
+            if (specialty == null)
+                return BadRequest(new { message = "Vali sobiv teenus." });
+
+            var mechanic = await FindMechanicForServiceAsync(service);
+            if (mechanic == null)
+                return StatusCode(503, new { message = "Selle teenuse mehaanik pole saadaval." });
+
+            var calendar = await _schedule.GetCalendarDayAsync(date.Date, mechanic.Id);
             var free = calendar.Slots.Where(s => s.State == "free").ToList();
 
             return Ok(new
             {
                 date = date.Date.ToString("yyyy-MM-dd"),
+                service = specialty.Key,
+                mechanicName = specialty.MechanicName,
                 open = "09:00",
                 close = "18:00",
                 slots = calendar.Slots,
@@ -145,9 +175,9 @@ namespace AutoService.Controllers
             int customerId = CustomerId();
             if (customerId <= 0) return Forbid();
 
-            string[] services = { "Hooldus", "Diagnostika", "Pidurid", "Rehvid", "Mootor", "Muu" };
-            if (!services.Contains(request.Service))
-                return BadRequest(new { message = "Vali sobiv teenus." });
+            var specialty = WorkshopServices.Find(request.Service);
+            if (specialty == null)
+                return BadRequest(new { message = "Vali teenus, millel on määratud mehaanik." });
 
             if (request.RequestedAt < BookingSchedule.TallinnNow().AddMinutes(30) ||
                 request.RequestedAt > BookingSchedule.TallinnNow().AddYears(1) ||
@@ -163,8 +193,13 @@ namespace AutoService.Controllers
                 await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 await _schedule.LockCalendarAsync();
 
-                if (await _schedule.IsOccupiedAsync(request.RequestedAt, 0))
-                    return Conflict(new { message = "See aeg on juba broneeritud. Vali teine vaba aeg." });
+                // Resolve inside the transaction. Bookings go straight to their specialist.
+                var mechanic = await FindMechanicForServiceAsync(request.Service);
+                if (mechanic == null)
+                    return Conflict(new { message = "Teenuse mehaanik pole praegu saadaval." });
+
+                if (await _schedule.IsOccupiedAsync(request.RequestedAt, 0, mechanic.Id))
+                    return Conflict(new { message = "Valitud mehaaniku aeg on hõivatud. Vali teine aeg." });
 
                 var car = await _db.Cars.FirstOrDefaultAsync(c =>
                     c.CustomerId == customerId && c.LicensePlate == plate);
@@ -189,6 +224,7 @@ namespace AutoService.Controllers
                     Service = request.Service,
                     RequestedAt = request.RequestedAt,
                     DurationMinutes = 0,
+                    AssignedMechanicUserId = mechanic.Id,
                     Notes = request.Notes?.Trim() ?? ""
                 };
 
@@ -260,6 +296,9 @@ namespace AutoService.Controllers
                 if (appointment.Status is "Completed" or "Cancelled")
                     return Conflict(new { message = "Suletud broneeringut ei saa muuta." });
 
+                if (!appointment.AssignedMechanicUserId.HasValue)
+                    return BadRequest(new { message = "Määra broneeringule mehaanik enne lõppaja valimist." });
+
                 int durationMinutes;
                 if (!string.IsNullOrWhiteSpace(request.EndTime))
                 {
@@ -283,7 +322,8 @@ namespace AutoService.Controllers
                     return BadRequest(new { message = "Töö lõpp peab olema pärast algust ja hiljemalt 18:00." });
 
                 if (await _schedule.IsOccupiedAsync(
-                        appointment.RequestedAt, durationMinutes, id))
+                        appointment.RequestedAt, durationMinutes,
+                        appointment.AssignedMechanicUserId.Value, id))
                     return Conflict(new { message = "See ajavahemik on juba hõivatud. Vali varasem lõpp või muuda teist broneeringut." });
 
                 appointment.DurationMinutes = durationMinutes;
@@ -304,56 +344,73 @@ namespace AutoService.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Manage(int id, ManageAppointmentRequest request)
         {
-            var appointment = await _db.Appointments.FindAsync(id);
-            if (appointment == null) return NotFound();
-
-            if ((appointment.Status == "Cancelled" || appointment.Status == "Completed")
-                && request.Status != appointment.Status)
-                return Conflict(new { message = "Broneering on juba suletud." });
-
-            // Preserve an existing assignment when only its status is updated.
-            int? mechanicId = request.MechanicUserId ?? appointment.AssignedMechanicUserId;
-
-            if (mechanicId.HasValue && !await _db.Users.AnyAsync(
-                    u => u.Id == mechanicId.Value && u.Role == "Mechanic"))
-                return BadRequest(new { message = "Mehaanikut ei leitud." });
-
-            if ((request.Status == "Confirmed" || request.Status == "Completed") && !mechanicId.HasValue)
-                return BadRequest(new { message = "Vali enne kinnitamist mehaanik." });
-
-            appointment.AssignedMechanicUserId = mechanicId;
-            appointment.Status = request.Status;
-            await _db.SaveChangesAsync();
-
-            var mechanic = mechanicId.HasValue
-                ? await _db.Users.AsNoTracking().Where(u => u.Id == mechanicId.Value)
-                    .Select(u => new { u.DisplayName, u.Email }).FirstOrDefaultAsync()
-                : null;
-
-            return Ok(new
+            try
             {
-                appointment.Id,
-                appointment.Status,
-                appointment.AssignedMechanicUserId,
-                MechanicName = mechanic?.DisplayName,
-                MechanicEmail = mechanic?.Email
-            });
+                await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                await _schedule.LockCalendarAsync();
+
+                var appointment = await _db.Appointments.FindAsync(id);
+                if (appointment == null) return NotFound();
+                if (appointment.Status is "Cancelled" or "Completed" &&
+                    appointment.Status != request.Status)
+                    return Conflict(new { message = "Suletud broneeringut ei saa uuesti avada." });
+
+                // New bookings have the owner assigned automatically. Admin can still
+                // manage legacy rows, but never silently route a job to the wrong specialist.
+                int? mechanicId = request.MechanicUserId ?? appointment.AssignedMechanicUserId;
+                if (mechanicId.HasValue)
+                {
+                    var chosen = await _db.Users.AsNoTracking().FirstOrDefaultAsync(
+                        u => u.Id == mechanicId.Value && u.Role == "Mechanic");
+                    if (chosen == null)
+                        return BadRequest(new { message = "Mehaanikut ei leitud." });
+
+                    var owner = WorkshopServices.Find(appointment.Service);
+                    if (owner != null && !string.Equals(
+                            owner.MechanicEmail, chosen.Email, StringComparison.OrdinalIgnoreCase))
+                        return BadRequest(new { message = "Valitud teenust teeb teine mehaanik." });
+                }
+
+                if (request.Status is "Confirmed" or "Completed" && !mechanicId.HasValue)
+                    return BadRequest(new { message = "Määra esmalt mehaanik." });
+
+                if (mechanicId.HasValue && request.Status is "Pending" or "Confirmed" &&
+                    await _schedule.IsOccupiedAsync(
+                        appointment.RequestedAt, appointment.DurationMinutes, mechanicId.Value, id))
+                    return Conflict(new { message = "Selle mehaaniku kalender on valitud ajal hõivatud." });
+
+                appointment.AssignedMechanicUserId = mechanicId;
+                appointment.Status = request.Status;
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                var mechanic = mechanicId.HasValue
+                    ? await _db.Users.AsNoTracking().Where(u => u.Id == mechanicId.Value)
+                        .Select(u => new { u.DisplayName, u.Email }).FirstOrDefaultAsync()
+                    : null;
+                return Ok(new
+                {
+                    appointment.Id,
+                    appointment.Status,
+                    appointment.AssignedMechanicUserId,
+                    MechanicName = mechanic?.DisplayName,
+                    MechanicEmail = mechanic?.Email
+                });
+            }
+            catch (SqlException ex) when (ex.Number is 1205 or 51001)
+            {
+                return Conflict(new { message = "Kalender on hõivatud. Proovi uuesti." });
+            }
         }
 
         [HttpPut("{id:int}/assign")]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Assign(int id, AppointmentAssignRequest request)
-        {
-            var appointment = await _db.Appointments.FindAsync(id);
-            if (appointment == null) return NotFound();
-
-            if (!await _db.Users.AnyAsync(u => u.Id == request.MechanicUserId && u.Role == "Mechanic"))
-                return BadRequest(new { message = "Mechanic not found" });
-
-            appointment.AssignedMechanicUserId = request.MechanicUserId;
-            await _db.SaveChangesAsync();
-            return NoContent();
-        }
+        public Task<IActionResult> Assign(int id, AppointmentAssignRequest request) =>
+            Manage(id, new ManageAppointmentRequest
+            {
+                MechanicUserId = request.MechanicUserId,
+                Status = "Pending"
+            });
 
         [HttpPatch("{id:int}/status")]
         [Authorize(Roles = "Admin,Mechanic")]

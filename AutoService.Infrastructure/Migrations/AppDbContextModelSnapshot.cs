@@ -59,6 +59,10 @@ namespace AutoService.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal?>("HourlyGrossRate")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
