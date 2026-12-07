@@ -24,6 +24,7 @@
                 <a asp-controller="Home" asp-action="Services">Teenused</a>
                 <a asp-controller="Home" asp-action="Works">Tehtud tööd</a>
                 <a asp-controller="Home" asp-action="About">Meist</a>
+                <a asp-controller="Home" asp-action="Team">Meeskond</a>
                 <a asp-controller="Appointments" asp-action="Create">Broneeri aeg</a>
                 @if (loggedIn)
                 {
@@ -68,6 +69,7 @@
                     <strong>Avasta</strong>
                     <a asp-controller="Home" asp-action="Services">Teenused</a>
                     <a asp-controller="Home" asp-action="Works">Tehtud tööd</a>
+                    <a asp-controller="Home" asp-action="Team">Meeskond</a>
                     <a asp-controller="Appointments" asp-action="Create">Broneeri aeg</a>
                 </div>
                 <div>
@@ -81,6 +83,7 @@
         </div>
     </footer>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

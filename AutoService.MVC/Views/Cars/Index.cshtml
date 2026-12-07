@@ -1,10 +1,10 @@
 @model AutoService.MVC.Models.CarPageViewModel
 @{
-    ViewData["Title"] = "Cars";
+    ViewData["Title"] = "Autod";
 }
 <div class="container mt-4">
-    <h2>Cars</h2>
-    <a asp-action="Create" class="btn btn-success mb-3">+ Add Car</a>
+    <h2>Autod</h2>
+    <a asp-action="Create" class="btn btn-success mb-3">+ Lisa auto</a>
 
     @if (TempData["Error"] != null)
     {
@@ -13,20 +13,20 @@
 
     <form asp-action="Index" method="get" class="mb-3">
         <input name="search" value="@Model.Search" class="form-control mb-2"
-               placeholder="Brand, model or license plate" />
-        <button class="btn btn-primary">Search</button>
+               placeholder="Mark, mudel või registreerimisnumber" />
+        <button class="btn btn-primary">Otsi</button>
     </form>
 
     <table class="table table-striped">
         <thead>
             <tr>
                 <th>ID</th>
-                <th>Car</th>
-                <th>Year</th>
-                <th>Plate</th>
-                <th>Owner ID</th>
-                <th>Next service</th>
-                <th>Actions</th>
+                <th>Auto</th>
+                <th>Aasta</th>
+                <th>Reg. nr</th>
+                <th>Omaniku ID</th>
+                <th>Järgmine hooldus</th>
+                <th>Tegevused</th>
             </tr>
         </thead>
         <tbody>
@@ -41,11 +41,11 @@
                 <td>@car.NextServiceDate?.ToString("yyyy-MM-dd")</td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@car.Id"
-                       class="btn btn-warning btn-sm">Edit</a>
+                       class="btn btn-warning btn-sm">Muuda</a>
                     <form asp-action="Delete" asp-route-id="@car.Id" method="post"
-                          class="d-inline" onsubmit="return confirm('Delete car?')">
+                          class="d-inline" onsubmit="return confirm('Kas soovid auto kustutada? Seotud broneeringutega autosid kustutada ei saa.')">
                         @Html.AntiForgeryToken()
-                        <button class="btn btn-danger btn-sm">Delete</button>
+                        <button class="btn btn-danger btn-sm">Kustuta</button>
                     </form>
                 </td>
             </tr>
@@ -55,7 +55,7 @@
 
     @if (!Model.Items.Any())
     {
-        <p>No cars found.</p>
+        <p>Autosid ei leitud.</p>
     }
 
     @if (Model.Page > 1)

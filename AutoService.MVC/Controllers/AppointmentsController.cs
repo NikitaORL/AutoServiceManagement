@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net;
 using System.Net.Http.Json;
 using AutoService.MVC.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,28 @@ namespace AutoService.MVC.Controllers
             return View(new AppointmentFormViewModel());
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AvailableSlots([FromQuery] DateTime date)
+        {
+            if (date == default) return BadRequest(new { message = "Vali kuupäev." });
+
+            try
+            {
+                var client = _factory.CreateClient("AutoServiceApi");
+                var response = await client.GetAsync(
+                    $"api/appointments/availability?date={date:yyyy-MM-dd}&durationMinutes=60");
+                if (!response.IsSuccessStatusCode)
+                    return StatusCode((int)response.StatusCode, new { message = "Aegu ei saanud laadida." });
+
+                var result = await response.Content.ReadFromJsonAsync<AvailableSlotsViewModel>();
+                return Json(result ?? new AvailableSlotsViewModel());
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(503, new { message = "Broneerimiskalender pole saadaval." });
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(AppointmentFormViewModel booking)
@@ -55,7 +78,10 @@ namespace AutoService.MVC.Controllers
                     return RedirectToAction("Mine");
                 }
 
-                ModelState.AddModelError("", "Broneerimine ebaõnnestus. Kontrolli kuupäeva ja sõiduki andmeid.");
+                var error = await response.Content.ReadFromJsonAsync<ApiMessage>();
+                ModelState.AddModelError("", response.StatusCode == HttpStatusCode.Conflict
+                    ? error?.Message ?? "See aeg on juba hõivatud. Vali teine aeg."
+                    : error?.Message ?? "Broneerimine ebaõnnestus. Kontrolli valitud aega ja auto andmeid.");
             }
             catch (HttpRequestException)
             {
@@ -144,6 +170,35 @@ namespace AutoService.MVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetDuration(int id, int durationMinutes)
+        {
+            if (!LoggedIn || (Role != "Mechanic" && Role != "Admin"))
+                return RedirectToAction("Login", "Account");
+
+            if (durationMinutes < 30 || durationMinutes > 480 || durationMinutes % 30 != 0)
+                return BadRequest();
+
+            try
+            {
+                var response = await Api().PutAsJsonAsync($"api/appointments/{id}/duration",
+                    new { DurationMinutes = durationMinutes });
+                var error = response.IsSuccessStatusCode ? null
+                    : await response.Content.ReadFromJsonAsync<ApiMessage>();
+                TempData[response.IsSuccessStatusCode ? "Success" : "Error"] =
+                    response.IsSuccessStatusCode
+                    ? "Töö kestus salvestatud ja aeg kinnitatud."
+                    : error?.Message ?? "Aega ei saanud muuta.";
+            }
+            catch (HttpRequestException)
+            {
+                TempData["Error"] = "API ei ole saadaval.";
+            }
+
+            return RedirectToAction(Role == "Admin" ? "Manage" : "Assigned");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangeStatus(int id, string status)
         {
             if (!LoggedIn || (Role != "Admin" && Role != "Mechanic"))
@@ -184,5 +239,10 @@ namespace AutoService.MVC.Controllers
 
             return RedirectToAction("Mine");
         }
+    }
+
+    public class ApiMessage
+    {
+        public string Message { get; set; } = "";
     }
 }

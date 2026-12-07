@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "Meeskond";
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow eyebrow-light">ORLREPAIR / MEESKOND</span>
+        <h1>TUTVU <span>MEHAANIKUTEGA.</span></h1>
+        <p>Kolm inimest, üks eesmärk: sinu auto saab tähelepanu, mida see väärib.</p>
+    </div>
+</section>
+<section class="section light-section">
+    <div class="container">
+        <span class="eyebrow">INIMESED MEIE TÖÖDE TAGA</span>
+        <h2 class="mb-4" style="font-size:clamp(34px,4.5vw,62px)">IGA DETAIL LOEB.</h2>
+        <p class="team-intro">
+            Tutvu meie mehaanikutega. Kirjelda oma auto muret, saada broneerimistaotlus
+            ning meie meeskond aitab leida sobiva lahenduse.
+        </p>
+        <div class="team-grid">
+            <article class="team-card">
+                <div class="team-card-portrait">
+                    <img src="~/images/martin.webp" alt="Martin, ORLrepairi mehaanik, lokkis tumedate juustega" loading="lazy" />
+                </div>
+                <div class="team-card-info">
+                    <span class="role">Mehaanik / üldremont</span>
+                    <h2>Martin</h2>
+                    <p>Martin pöörab tähelepanu väikestele detailidele ning läheneb autode hooldusele rahulikult ja põhjalikult. Talle on oluline, et töö oleks korralikult tehtud.</p>
+                </div>
+            </article>
+            <article class="team-card">
+                <div class="team-card-portrait">
+                    <img src="~/images/illia.webp" alt="Ilja, ORLrepairi mehaanik, töötab sülearvutiga" loading="lazy" />
+                </div>
+                <div class="team-card-info">
+                    <span class="role">Mehaanik / diagnostika</span>
+                    <h2>Ilja</h2>
+                    <p>Ilja ühendab praktilise töö ja digitaalsed töövahendid. Ta eelistab enne remonti probleemi põhjuse täpselt välja selgitada ning selgitada kliendile tehtavaid samme.</p>
+                </div>
+            </article>
+            <article class="team-card">
+                <div class="team-card-portrait">
+                    <img src="~/images/nikita.webp" alt="Nikita, ORLrepairi mehaanik, hoiab käes mutrivõtit" loading="lazy" />
+                </div>
+                <div class="team-card-info">
+                    <span class="role">Mehaanik / hooldus</span>
+                    <h2>Nikita</h2>
+                    <p>Nikita naudib käed-külge tööd ja autotehnikat. Ta keskendub hooldus- ja remonditöödel täpsusele ning sellele, et auto oleks pärast tööd usaldusväärne.</p>
+                </div>
+            </article>
+        </div>
+        <div class="team-cta">
+            <p>Auto vajab hooldust või remonti? Vali kalendrist vaba aeg.</p>
+            <a asp-controller="Appointments" asp-action="Create" class="btn-accent">Broneeri aeg ↗</a>
+        </div>
+    </div>
+</section>

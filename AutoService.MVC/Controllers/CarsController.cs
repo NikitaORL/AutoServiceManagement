@@ -173,8 +173,10 @@ namespace AutoService.MVC.Controllers
             try
             {
                 var response = await Api().DeleteAsync($"api/cars/{id}");
-                if (!response.IsSuccessStatusCode)
-                    TempData["Error"] = "Could not delete the car. It may have repair orders.";
+                if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+                    TempData["Error"] = "Autot ei saa kustutada, sest sellega on seotud broneeringud või remonditööd. Remondiajalugu säilitatakse.";
+                else if (!response.IsSuccessStatusCode)
+                    TempData["Error"] = "Auto kustutamine ebaõnnestus.";
             }
             catch (HttpRequestException)
             {

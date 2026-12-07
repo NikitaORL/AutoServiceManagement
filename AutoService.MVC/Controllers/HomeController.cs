@@ -10,6 +10,7 @@ namespace AutoService.MVC.Controllers
         public IActionResult Services() => View();
         public IActionResult Works() => View();
         public IActionResult About() => View();
+        public IActionResult Team() => View();
 
         public IActionResult Privacy() => View();
 

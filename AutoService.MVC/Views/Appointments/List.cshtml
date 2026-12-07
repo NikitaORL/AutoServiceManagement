@@ -26,7 +26,8 @@
                     <div class="d-flex justify-content-between align-items-start mb-3"><span class="eyebrow">BRONEERING #@booking.Id</span><span class="badge-soft">@booking.Status</span></div>
                     <h3 style="font-size:23px">@booking.Brand @booking.Model</h3>
                     <p class="text-muted">@booking.LicensePlate · @booking.Service</p>
-                    <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")</p>
+                    <p><strong>Aeg:</strong> @booking.RequestedAt.ToString("dd.MM.yyyy HH:mm")–@booking.RequestedAt.AddMinutes(booking.DurationMinutes).ToString("HH:mm")</p>
+                    <p><strong>Töö kestus:</strong> @booking.DurationMinutes minutit</p>
                     @if (!string.IsNullOrWhiteSpace(booking.Notes)) { <p>@booking.Notes</p> }
                     @if (admin) { <p><strong>Klient:</strong> @booking.CustomerEmail</p> }
                     @if (admin || mechanic)
@@ -72,6 +73,21 @@
                     }
                     else if (mechanic && booking.Status != "Completed" && booking.Status != "Cancelled")
                     {
+                        <form asp-action="SetDuration" method="post" class="booking-duration-form mb-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@booking.Id" />
+                            <label class="form-label">Kui kaua töö aega võtab?</label>
+                            <div class="d-flex gap-2">
+                                <select name="durationMinutes" class="form-select" required>
+                                    @for (int minutes = 30; minutes <= 480; minutes += 30)
+                                    {
+                                        <option value="@minutes" selected="@(minutes == booking.DurationMinutes)">@minutes min</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-dark">Kinnita aeg</button>
+                            </div>
+                            <small class="text-muted">Kalender kontrollib enne salvestamist, et aeg oleks vaba.</small>
+                        </form>
                         <form asp-action="ChangeStatus" method="post">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@booking.Id" />

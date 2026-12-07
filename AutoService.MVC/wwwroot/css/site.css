@@ -10,3 +10,22 @@
   .nav-links.collapse:not(.show) { display:none; }
   .nav-links.collapse.show { display:flex; }
 }
+
+/* Workshop booking calendar and staff profiles */
+.slot-status{display:block;color:#63716c;line-height:1.55;margin-top:8px;font-size:12px;min-height:20px}
+.booking-duration-form{padding:16px;background:#f2f5ee;border:1px solid #dfe6d6;border-left:3px solid var(--lime)}
+.booking-duration-form .btn{white-space:nowrap}
+.team-intro{max-width:760px;margin-bottom:45px;color:#62716a;font-size:17px;line-height:1.75}
+.team-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.team-card{background:#fff;border:1px solid #e4e9e3;overflow:hidden;box-shadow:0 12px 30px #17231a0a;transition:transform .2s,box-shadow .2s}
+.team-card:hover{transform:translateY(-5px);box-shadow:0 25px 45px #17231a1b}
+.team-card-portrait{height:400px;background:#dde2dd;overflow:hidden;position:relative}
+.team-card-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+.team-card-info{padding:27px 28px 32px}
+.team-card-info h2{font-size:30px;text-transform:uppercase;letter-spacing:-.03em;margin:8px 0 12px}
+.team-card-info p{color:#69766e;font-size:14px;line-height:1.8;min-height:85px}
+.team-card-info .role{font-size:11px;font-weight:800;letter-spacing:.17em;color:#8ca508;text-transform:uppercase}
+.team-cta{margin-top:42px;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:25px;background:#172027;color:#fff}
+.team-cta p{margin:0;color:#d0d9d3}
+@media(max-width:900px){.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.team-grid{grid-template-columns:1fr}.team-card-portrait{height:420px}.team-cta{display:block}.team-cta .btn-accent{margin-top:17px}.booking-duration-form .d-flex{flex-wrap:wrap}}

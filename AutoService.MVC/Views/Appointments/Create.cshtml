@@ -59,8 +59,22 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label for="RequestedAt" class="form-label">Soovitud kuupäev ja kellaaeg</label>
-                    <input type="datetime-local" id="RequestedAt" name="RequestedAt" value="@Model.RequestedAt.ToString("yyyy-MM-ddTHH:mm")" required class="form-control" />
+                    <label for="BookingDate" class="form-label">Soovitud kuupäev</label>
+                    <input type="date" id="BookingDate" value="@Model.RequestedAt.ToString("yyyy-MM-dd")"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                           max="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
+                           class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label for="RequestedAt" class="form-label">Vabad kellaajad (1 tund)</label>
+                    <select id="RequestedAt" name="RequestedAt" class="form-select"
+                            data-selected="@Model.RequestedAt.ToString("yyyy-MM-ddTHH:mm")"
+                            data-availability-url="@Url.Action("AvailableSlots", "Appointments")" required>
+                        <option value="">Laadin vabu aegu...</option>
+                    </select>
+                    <small id="slotStatus" class="slot-status" aria-live="polite">
+                        Vabu aegu näidatakse tööpäeviti 09:00–18:00.
+                    </small>
                 </div>
             </div>
 
@@ -69,7 +83,7 @@
                 <textarea id="Notes" name="Notes" maxlength="1000" class="form-control" rows="4" placeholder="Kirjelda lühidalt probleemi...">@Model.Notes</textarea>
             </div>
 
-            <div class="note-panel">See on broneerimistaotlus, mitte automaatne kinnitus. Administraator kinnitab aja.</div>
+            <div class="note-panel">Iga broneering reserveerib esialgu 60 minutit. Kui mehaanik vajab kauem, määrab ta töö tegeliku kestuse. Samal ajal teist broneeringut teha ei saa. Broneering kinnitatakse hiljem.</div>
             <button type="submit" class="btn-accent form-btn">Saada broneerimistaotlus ↗</button>
         </form>
     </div>
