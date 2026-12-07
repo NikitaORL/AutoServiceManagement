@@ -1,4 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
+using AutoService.Services;
+using Microsoft.Data.SqlClient;
 using System.Security.Claims;
 using AutoService.Core.Entities;
 using AutoService.Infrastructure.Data;
@@ -31,6 +34,12 @@ namespace AutoService.Controllers
         public string Notes { get; set; } = "";
     }
 
+    public class UpdateDurationRequest
+    {
+        [Range(30, 480)]
+        public int DurationMinutes { get; set; }
+    }
+
     public class AppointmentStatusRequest
     {
         [Required, RegularExpression("Pending|Confirmed|Completed|Cancelled")]
@@ -58,10 +67,12 @@ namespace AutoService.Controllers
     public class AppointmentsController : ControllerBase
     {
         private readonly AppDbContext _db;
+        private readonly BookingSchedule _schedule;
 
         public AppointmentsController(AppDbContext db)
         {
             _db = db;
+            _schedule = new BookingSchedule(db);
         }
 
         private int UserId() =>
@@ -79,6 +90,7 @@ namespace AutoService.Controllers
                 a.CustomerId,
                 a.Service,
                 a.RequestedAt,
+                a.DurationMinutes,
                 a.Notes,
                 a.Status,
                 a.AssignedMechanicUserId,
@@ -89,6 +101,32 @@ namespace AutoService.Controllers
                 CustomerEmail = _db.Customers.Where(c => c.Id == a.CustomerId).Select(c => c.Email).FirstOrDefault(),
                 MechanicEmail = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.Email).FirstOrDefault(),
                 MechanicName = _db.Users.Where(u => u.Id == a.AssignedMechanicUserId).Select(u => u.DisplayName).FirstOrDefault()
+            });
+        }
+
+        [HttpGet("availability")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Availability([FromQuery] DateTime date, [FromQuery] int durationMinutes = 60)
+        {
+            if (!BookingSchedule.IsDurationValid(durationMinutes) ||
+                date == default || date.Date > BookingSchedule.TallinnNow().Date.AddYears(1))
+                return BadRequest(new { message = "Vali sobiv kuupäev ja kestus." });
+
+            var free = await _schedule.AvailableStartsAsync(date.Date, durationMinutes);
+            return Ok(new
+            {
+                date = date.Date.ToString("yyyy-MM-dd"),
+                durationMinutes,
+                open = "09:00",
+                close = "18:00",
+                availableSlots = free.Select(d => new
+                {
+                    value = d.ToString("yyyy-MM-ddTHH:mm"),
+                    label = d.ToString("HH:mm") + "–" + d.AddMinutes(durationMinutes).ToString("HH:mm")
+                }).ToList(),
+                message = free.Count == 0
+                    ? "Selleks päevaks vabu aegu ei ole. Vali teine kuupäev."
+                    : "Vali üks vabadest aegadest."
             });
         }
 
@@ -103,47 +141,59 @@ namespace AutoService.Controllers
             if (!services.Contains(request.Service))
                 return BadRequest(new { message = "Vali sobiv teenus." });
 
-            // Time entered on the website is workshop-local Tallinn time.
-            if (request.RequestedAt < DateTime.Now.AddMinutes(30) ||
-                request.RequestedAt > DateTime.Now.AddYears(1))
-                return BadRequest(new { message = "Vali tulevane kuupäev ja kellaaeg." });
+            if (request.RequestedAt < BookingSchedule.TallinnNow().AddMinutes(30) ||
+                request.RequestedAt > BookingSchedule.TallinnNow().AddYears(1) ||
+                !BookingSchedule.IsWithinWorkshopHours(request.RequestedAt, 60))
+                return BadRequest(new { message = "Vali vaba aeg tööpäeval kell 09:00–18:00." });
 
             var plate = request.LicensePlate.Trim().ToUpperInvariant();
             if (plate.Length < 3)
                 return BadRequest(new { message = "Lisa sõiduki registreerimisnumber." });
 
-            await using var tx = await _db.Database.BeginTransactionAsync();
-
-            var car = await _db.Cars.FirstOrDefaultAsync(c =>
-                c.CustomerId == customerId && c.LicensePlate == plate);
-            if (car == null)
+            try
             {
-                car = new Car
+                await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                await _schedule.LockCalendarAsync();
+
+                if (await _schedule.IsOccupiedAsync(request.RequestedAt, 60))
+                    return Conflict(new { message = "See aeg on juba broneeritud. Vali teine vaba aeg." });
+
+                var car = await _db.Cars.FirstOrDefaultAsync(c =>
+                    c.CustomerId == customerId && c.LicensePlate == plate);
+                if (car == null)
+                {
+                    car = new Car
+                    {
+                        CustomerId = customerId,
+                        Brand = request.Brand.Trim(),
+                        Model = request.Model.Trim(),
+                        Year = request.Year,
+                        LicensePlate = plate
+                    };
+                    _db.Cars.Add(car);
+                    await _db.SaveChangesAsync();
+                }
+
+                var appointment = new Appointment
                 {
                     CustomerId = customerId,
-                    Brand = request.Brand.Trim(),
-                    Model = request.Model.Trim(),
-                    Year = request.Year,
-                    LicensePlate = plate
+                    CarId = car.Id,
+                    Service = request.Service,
+                    RequestedAt = request.RequestedAt,
+                    DurationMinutes = 60,
+                    Notes = request.Notes?.Trim() ?? ""
                 };
-                _db.Cars.Add(car);
+
+                _db.Appointments.Add(appointment);
                 await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                return Ok(new { appointment.Id, appointment.Status });
             }
-
-            var appointment = new Appointment
+            catch (SqlException ex) when (ex.Number is 1205 or 51001)
             {
-                CustomerId = customerId,
-                CarId = car.Id,
-                Service = request.Service,
-                RequestedAt = request.RequestedAt,
-                Notes = request.Notes.Trim()
-            };
-
-            _db.Appointments.Add(appointment);
-            await _db.SaveChangesAsync();
-            await tx.CommitAsync();
-
-            return Ok(new { appointment.Id, appointment.Status });
+                return Conflict(new { message = "Kalender on hõivatud. Proovi mõne hetke pärast uuesti." });
+            }
         }
 
         [HttpGet("mine")]
@@ -181,6 +231,47 @@ namespace AutoService.Controllers
                 .Select(u => new { u.Id, u.Email, Name = u.DisplayName }).ToListAsync();
 
             return Ok(mechanics);
+        }
+
+        [HttpPut("{id:int}/duration")]
+        [Authorize(Roles = "Admin,Mechanic")]
+        public async Task<IActionResult> SetDuration(int id, UpdateDurationRequest request)
+        {
+            if (!BookingSchedule.IsDurationValid(request.DurationMinutes))
+                return BadRequest(new { message = "Kestus peab olema 30 minuti sammuga (30–480 min)." });
+
+            try
+            {
+                await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                await _schedule.LockCalendarAsync();
+
+                var appointment = await _db.Appointments.FindAsync(id);
+                if (appointment == null) return NotFound();
+                if (User.IsInRole("Mechanic") && appointment.AssignedMechanicUserId != UserId())
+                    return Forbid();
+                if (appointment.Status is "Completed" or "Cancelled")
+                    return Conflict(new { message = "Suletud broneeringut ei saa muuta." });
+
+                if (!BookingSchedule.IsWithinWorkshopHours(
+                        appointment.RequestedAt, request.DurationMinutes))
+                    return BadRequest(new { message = "Töö peab lõppema enne 18:00." });
+
+                if (await _schedule.IsOccupiedAsync(
+                        appointment.RequestedAt, request.DurationMinutes, id))
+                    return Conflict(new { message = "Aja pikendamine kattub teise broneeringuga." });
+
+                appointment.DurationMinutes = request.DurationMinutes;
+                if (User.IsInRole("Mechanic") && appointment.Status == "Pending")
+                    appointment.Status = "Confirmed";
+
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+                return Ok(new { appointment.Id, appointment.Status, appointment.DurationMinutes });
+            }
+            catch (SqlException ex) when (ex.Number is 1205 or 51001)
+            {
+                return Conflict(new { message = "Kalender on hõivatud. Proovi uuesti." });
+            }
         }
 
         [HttpPut("{id:int}/manage")]

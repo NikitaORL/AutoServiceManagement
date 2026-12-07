@@ -26,6 +26,8 @@ namespace AutoService.Infrastructure.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<Appointment>().Property(a => a.DurationMinutes).HasDefaultValue(60);
+            modelBuilder.Entity<Appointment>().HasIndex(a => a.RequestedAt);
             modelBuilder.Entity<Appointment>().Property(a => a.Service).HasMaxLength(80);
             modelBuilder.Entity<Appointment>().Property(a => a.Notes).HasMaxLength(1000);
             modelBuilder.Entity<Appointment>().Property(a => a.Status).HasMaxLength(32);

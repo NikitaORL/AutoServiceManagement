@@ -1,0 +1,34 @@
+using System;
+using AutoService.Services;
+using Xunit;
+
+namespace AutoService.Tests
+{
+    public class BookingScheduleTests
+    {
+        [Fact]
+        public void AdjacentIntervalsDoNotOverlap()
+        {
+            var start = new DateTime(2026, 12, 8, 10, 0, 0);
+            Assert.False(BookingSchedule.IntervalsOverlap(start, 60, start.AddHours(1), 60));
+        }
+
+        [Fact]
+        public void OverlappingIntervalsAreDetected()
+        {
+            var start = new DateTime(2026, 12, 8, 10, 0, 0);
+            Assert.True(BookingSchedule.IntervalsOverlap(start, 90, start.AddHours(1), 60));
+        }
+
+        [Fact]
+        public void WorkshopHoursRejectLateFinishesAndWeekends()
+        {
+            Assert.True(BookingSchedule.IsWithinWorkshopHours(
+                new DateTime(2026, 12, 8, 16, 0, 0), 120));
+            Assert.False(BookingSchedule.IsWithinWorkshopHours(
+                new DateTime(2026, 12, 8, 17, 0, 0), 120));
+            Assert.False(BookingSchedule.IsWithinWorkshopHours(
+                new DateTime(2026, 12, 12, 10, 0, 0), 60));
+        }
+    }
+}

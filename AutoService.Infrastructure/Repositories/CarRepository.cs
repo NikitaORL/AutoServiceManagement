@@ -57,12 +57,24 @@ namespace AutoService.Infrastructure.Repositories
             bool hasRepairs = await _context.RepairOrders
                 .AnyAsync(r => r.CarId == id);
 
-            if (hasRepairs)
+            bool hasAppointments = await _context.Appointments
+                .AnyAsync(a => a.CarId == id);
+
+            if (hasRepairs || hasAppointments)
                 throw new InvalidOperationException(
-                    "Ei saa kustuta auto");
+                    "Autot ei saa kustutada, sest sellega on seotud remonditööd või broneeringud. Ajalooga auto andmed tuleb säilitada.");
 
             _context.Cars.Remove(car);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // A related record may have been added after the initial check.
+                throw new InvalidOperationException(
+                    "Autot ei saa kustutada, sest sellel on seotud kirjed.");
+            }
         }
     }
 }

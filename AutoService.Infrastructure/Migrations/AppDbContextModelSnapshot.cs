@@ -31,6 +31,7 @@ namespace AutoService.Infrastructure.Migrations
                     b.Property<int?>("AssignedMechanicUserId").HasColumnType("int");
                     b.Property<string>("Service").IsRequired().HasMaxLength(80).HasColumnType("nvarchar(80)");
                     b.Property<DateTime>("RequestedAt").HasColumnType("datetime2");
+                    b.Property<int>("DurationMinutes").HasDefaultValue(60).HasColumnType("int");
                     b.Property<string>("Notes").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
                     b.Property<string>("Status").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
                     b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
@@ -38,6 +39,7 @@ namespace AutoService.Infrastructure.Migrations
                     b.HasIndex("CarId");
                     b.HasIndex("CustomerId");
                     b.HasIndex("AssignedMechanicUserId");
+                    b.HasIndex("RequestedAt");
                     b.ToTable("Appointments");
                 });
 
