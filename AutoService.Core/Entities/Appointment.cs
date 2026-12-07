@@ -7,7 +7,7 @@ namespace AutoService.Core.Entities
         public int CarId { get; set; }
         public string Service { get; set; } = "";
         public DateTime RequestedAt { get; set; }
-        public int DurationMinutes { get; set; } = 60;
+        public int DurationMinutes { get; set; } = 0; // 0 until mechanic determines end
         public string Notes { get; set; } = "";
         public string Status { get; set; } = "Pending";
         public int? AssignedMechanicUserId { get; set; }

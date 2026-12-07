@@ -34,6 +34,27 @@ namespace AutoService.Tests
         }
 
         [Fact]
+        public void UnknownDurationReservesOnlyTheStart()
+        {
+            var start = new DateTime(2026, 12, 8, 13, 0, 0);
+            Assert.True(BookingSchedule.IsValidBookingStart(start));
+            Assert.True(BookingSchedule.IsValidBookingStart(start.AddHours(4)));
+            Assert.True(BookingSchedule.HasConflict(start, 0, start, 0));
+            Assert.False(BookingSchedule.HasConflict(start.AddMinutes(30), 0, start, 0));
+            Assert.False(BookingSchedule.HasConflict(start.AddHours(1), 0, start, 0));
+        }
+
+        [Fact]
+        public void MechanicsRealEndBlocksOccupiedStarts()
+        {
+            var start = new DateTime(2026, 12, 8, 13, 0, 0);
+            Assert.True(BookingSchedule.HasConflict(start.AddHours(1), 0, start, 140));
+            Assert.True(BookingSchedule.HasConflict(start.AddHours(2), 0, start, 140));
+            Assert.False(BookingSchedule.HasConflict(start.AddMinutes(140), 0, start, 140));
+            Assert.True(BookingSchedule.HasConflict(start, 140, start.AddHours(1), 0));
+        }
+
+        [Fact]
         public void WorkshopHoursRejectLateFinishesAndWeekends()
         {
             Assert.True(BookingSchedule.IsWithinWorkshopHours(
@@ -44,7 +65,7 @@ namespace AutoService.Tests
                 new DateTime(2026, 12, 12, 10, 0, 0), 60));
             // Legacy bookings made before the 30-minute grid must remain editable.
             Assert.True(BookingSchedule.IsWithinWorkshopHours(
-                new DateTime(2026, 12, 31, 16, 48, 0), 60));
+                new DateTime(2026, 12, 31, 16, 48, 0)));
             Assert.False(BookingSchedule.IsValidBookingStart(
                 new DateTime(2026, 12, 31, 16, 48, 0), 60));
         }

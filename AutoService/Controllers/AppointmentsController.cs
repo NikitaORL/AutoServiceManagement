@@ -112,19 +112,17 @@ namespace AutoService.Controllers
 
         [HttpGet("availability")]
         [AllowAnonymous]
-        public async Task<IActionResult> Availability([FromQuery] DateTime date, [FromQuery] int durationMinutes = 60)
+        public async Task<IActionResult> Availability([FromQuery] DateTime date)
         {
-            if (!BookingSchedule.IsDurationValid(durationMinutes) ||
-                date == default || date.Date > BookingSchedule.TallinnNow().Date.AddYears(1))
+            if (date == default || date.Date > BookingSchedule.TallinnNow().Date.AddYears(1))
                 return BadRequest(new { message = "Vali sobiv kuupäev ja kestus." });
 
-            var calendar = await _schedule.GetCalendarDayAsync(date.Date, durationMinutes);
+            var calendar = await _schedule.GetCalendarDayAsync(date.Date);
             var free = calendar.Slots.Where(s => s.State == "free").ToList();
 
             return Ok(new
             {
                 date = date.Date.ToString("yyyy-MM-dd"),
-                durationMinutes,
                 open = "09:00",
                 close = "18:00",
                 slots = calendar.Slots,
@@ -132,9 +130,7 @@ namespace AutoService.Controllers
                 availableSlots = free.Select(d => new
                 {
                     value = d.Value,
-                    label = d.Label + "–" +
-                        DateTime.ParseExact(d.Value, "yyyy-MM-ddTHH:mm",
-                            CultureInfo.InvariantCulture).AddMinutes(durationMinutes).ToString("HH:mm")
+                    label = d.Label
                 }).ToList(),
                 message = free.Count == 0
                     ? "Selleks päevaks vabu aegu ei ole. Vali teine kuupäev."
@@ -155,7 +151,7 @@ namespace AutoService.Controllers
 
             if (request.RequestedAt < BookingSchedule.TallinnNow().AddMinutes(30) ||
                 request.RequestedAt > BookingSchedule.TallinnNow().AddYears(1) ||
-                !BookingSchedule.IsValidBookingStart(request.RequestedAt, 60))
+                !BookingSchedule.IsValidBookingStart(request.RequestedAt))
                 return BadRequest(new { message = "Vali vaba aeg tööpäeval kell 09:00–18:00." });
 
             var plate = request.LicensePlate.Trim().ToUpperInvariant();
@@ -167,7 +163,7 @@ namespace AutoService.Controllers
                 await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
                 await _schedule.LockCalendarAsync();
 
-                if (await _schedule.IsOccupiedAsync(request.RequestedAt, 60))
+                if (await _schedule.IsOccupiedAsync(request.RequestedAt, 0))
                     return Conflict(new { message = "See aeg on juba broneeritud. Vali teine vaba aeg." });
 
                 var car = await _db.Cars.FirstOrDefaultAsync(c =>
@@ -192,7 +188,7 @@ namespace AutoService.Controllers
                     CarId = car.Id,
                     Service = request.Service,
                     RequestedAt = request.RequestedAt,
-                    DurationMinutes = 60,
+                    DurationMinutes = 0,
                     Notes = request.Notes?.Trim() ?? ""
                 };
 
