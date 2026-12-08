@@ -56,7 +56,7 @@
                             <label for="gross-@employee.Id">Brutotunnitasu (€/h)</label>
                             <div class="input-group">
                                 <input id="gross-@employee.Id" type="number" name="hourlyGrossRate"
-                                       step="0.01" min="0.01" max="1000" required
+                                       step="0.01" min="0.01" max="1000" inputmode="decimal" required
                                        value="@(employee.HourlyGrossRate?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
                                        placeholder="Määramata" class="form-control" />
                                 <span class="input-group-text">€/h</span>

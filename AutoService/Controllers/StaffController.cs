@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using AutoService.Core.Services;
 using AutoService.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +8,6 @@ namespace AutoService.Controllers
 {
     public class UpdateGrossRateRequest
     {
-        [Range(typeof(decimal), "0.01", "1000")]
         public decimal HourlyGrossRate { get; set; }
     }
 
@@ -54,14 +52,18 @@ namespace AutoService.Controllers
         [HttpPut("{id:int}/gross-rate")]
         public async Task<IActionResult> SetGrossRate(int id, UpdateGrossRateRequest request)
         {
-            if (request.HourlyGrossRate < 0.01m || request.HourlyGrossRate > 1000m)
-                return BadRequest(new { message = "Brutotunnitasu peab olema vahemikus 0,01–1000 €." });
+            if (request.HourlyGrossRate < 0.01m || request.HourlyGrossRate > 1000m ||
+                decimal.Round(request.HourlyGrossRate, 2) != request.HourlyGrossRate)
+                return BadRequest(new
+                {
+                    message = "Brutotunnitasu peab olema 0,01–1000 € ja kuni kahe komakohaga."
+                });
 
             var mechanic = await _db.Users.SingleOrDefaultAsync(
                 u => u.Id == id && u.Role == "Mechanic");
             if (mechanic == null) return NotFound();
 
-            mechanic.HourlyGrossRate = decimal.Round(request.HourlyGrossRate, 2);
+            mechanic.HourlyGrossRate = request.HourlyGrossRate;
             await _db.SaveChangesAsync();
 
             return Ok(new { mechanic.Id, mechanic.HourlyGrossRate });
